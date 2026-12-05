@@ -184,6 +184,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Forzar la compilación del botón rojo (DEBUG)
+    // ignore: unnecessary_statements
+    ElevatedButton; // 👈 Referencia explícita
+
     final isDesktop = MediaQuery.of(context).size.width >= 800;
 
     return Scaffold(

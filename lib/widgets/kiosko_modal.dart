@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 
+import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
 /// Muestra el diálogo de Alta Directa de Kiosko.
 Future<void> mostrarModalAltaKiosko(BuildContext context, {required VoidCallback onGuardado}) async {
   final nombreController = TextEditingController();
   final deviceIdController = TextEditingController();
   String tipoSeleccionado = 'KioskoFijo';
+  String? sucursalSeleccionada;
   String? tokenGenerado;
   bool guardando = false;
+
+  // Cargar sucursales
+  List<dynamic> sucursales = [];
+  try {
+    sucursales = await ApiService.listarSucursales();
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error cargando sucursales: $e'), backgroundColor: Colors.red));
+  }
 
   await showDialog(
     context: context,
@@ -37,6 +49,19 @@ Future<void> mostrarModalAltaKiosko(BuildContext context, {required VoidCallback
                               DropdownMenuItem(value: 'Personal', child: Text('Personal')),
                             ],
                             onChanged: (value) { if (value != null) setStateDialog(() => tipoSeleccionado = value); },
+                          ),
+                          const SizedBox(height: 16),
+                          DropdownButtonFormField<String>(
+                            initialValue: sucursalSeleccionada,
+                            decoration: const InputDecoration(labelText: 'Sucursal', border: OutlineInputBorder()),
+                            items: [
+                              const DropdownMenuItem(value: null, child: Text('Sin sucursal')),
+                              ...sucursales.map((s) => DropdownMenuItem(
+                                value: s['sucursalId'] as String,
+                                child: Text(s['nombre'] ?? 'Sin nombre'),
+                              )),
+                            ],
+                            onChanged: (value) => setStateDialog(() => sucursalSeleccionada = value),
                           ),
                         ],
                       )
@@ -72,6 +97,7 @@ Future<void> mostrarModalAltaKiosko(BuildContext context, {required VoidCallback
                               nombre: nombreController.text.trim(),
                               tipo: tipoSeleccionado,
                               deviceId: deviceIdController.text.trim(),
+                              sucursalId: sucursalSeleccionada, // 👈 NUEVO
                             );
                             setStateDialog(() { tokenGenerado = response['tokenPuntoLectura'] as String? ?? 'Sin token'; guardando = false; });
                             onGuardado();
@@ -104,6 +130,16 @@ Future<void> mostrarModalAltaKiosko(BuildContext context, {required VoidCallback
 Future<void> mostrarModalEditarKiosko(BuildContext context, Map<String, dynamic> kiosko, {required VoidCallback onGuardado}) async {
   final nombreController = TextEditingController(text: kiosko['nombre']);
   String tipoSeleccionado = kiosko['tipo'] ?? 'KioskoFijo';
+  String? sucursalSeleccionada = kiosko['sucursalId'] as String?;
+  bool guardando = false;
+
+  // Cargar sucursales
+  List<dynamic> sucursales = [];
+  try {
+    sucursales = await ApiService.listarSucursales();
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error cargando sucursales: $e'), backgroundColor: Colors.red));
+  }
 
   await showDialog(
     context: context,
@@ -128,27 +164,52 @@ Future<void> mostrarModalEditarKiosko(BuildContext context, Map<String, dynamic>
                     ],
                     onChanged: (value) { if (value != null) setStateDialog(() => tipoSeleccionado = value); },
                   ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: sucursalSeleccionada,
+                    decoration: const InputDecoration(labelText: 'Sucursal', border: OutlineInputBorder()),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Sin sucursal')),
+                      ...sucursales.map((s) => DropdownMenuItem(
+                        value: s['sucursalId'] as String,
+                        child: Text(s['nombre'] ?? 'Sin nombre'),
+                      )),
+                    ],
+                    onChanged: (value) => setStateDialog(() => sucursalSeleccionada = value),
+                  ),
                 ],
               ),
             ),
             actions: [
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
               ElevatedButton(
-                onPressed: () async {
-                  if (nombreController.text.trim().isEmpty) return;
-                  final dialogContext = context;
-                  try {
-                    await ApiService.editarKiosko(id: kiosko['puntoLecturaId'], nombre: nombreController.text.trim(), tipo: tipoSeleccionado);
-                    if (!dialogContext.mounted) return;
-                    Navigator.pop(dialogContext);
-                    onGuardado();
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kiosko actualizado correctamente')));
-                  } catch (e) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
-                  }
-                },
+                onPressed: guardando
+                    ? null
+                    : () async {
+                        if (nombreController.text.trim().isEmpty) return;
+                        setStateDialog(() => guardando = true);
+                        final dialogContext = context;
+                        try {
+                          await ApiService.editarKiosko(
+                            id: kiosko['puntoLecturaId'],
+                            nombre: nombreController.text.trim(),
+                            tipo: tipoSeleccionado,
+                            sucursalId: sucursalSeleccionada, // 👈 NUEVO
+                          );
+                          if (!dialogContext.mounted) return;
+                          Navigator.pop(dialogContext);
+                          onGuardado();
+                          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kiosko actualizado correctamente')));
+                        } catch (e) {
+                          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                        } finally {
+                          if (context.mounted) setStateDialog(() => guardando = false);
+                        }
+                      },
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
-                child: const Text('Guardar', style: TextStyle(color: Colors.white)),
+                child: guardando
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Text('Guardar', style: TextStyle(color: Colors.white)),
               ),
             ],
           );

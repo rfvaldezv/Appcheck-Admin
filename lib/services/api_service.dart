@@ -88,21 +88,36 @@ class ApiService {
     required String nombre,
     required String tipo,
     required String deviceId,
+    String? sucursalId, // 👈 NUEVO
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/kiosko/alta-directa'),
       headers: _headers(withAuth: true),
-      body: jsonEncode({'nombre': nombre, 'tipo': tipo, 'deviceId': deviceId}),
+      body: jsonEncode({
+        'nombre': nombre,
+        'tipo': tipo,
+        'deviceId': deviceId,
+        if (sucursalId != null) 'sucursalId': sucursalId, // 👈 NUEVO
+      }),
     );
     if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
     throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al dar de alta kiosko');
   }
 
-  static Future<void> editarKiosko({required String id, required String nombre, required String tipo}) async {
+  static Future<void> editarKiosko({
+    required String id,
+    required String nombre,
+    required String tipo,
+    String? sucursalId, // 👈 NUEVO
+  }) async {
     final response = await http.put(
       Uri.parse('$baseUrl/api/kiosko/$id'),
       headers: _headers(withAuth: true),
-      body: jsonEncode({'nombre': nombre, 'tipo': tipo}),
+      body: jsonEncode({
+        'nombre': nombre,
+        'tipo': tipo,
+        if (sucursalId != null) 'sucursalId': sucursalId, // 👈 NUEVO
+      }),
     );
     if (response.statusCode != 200) throw Exception('Error al editar kiosko');
   }

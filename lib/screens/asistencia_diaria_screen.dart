@@ -295,6 +295,7 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
                           itemBuilder: (context, index) {
                             final d = _datos!['detalle'][index];
                             final estatus = d['estatus'] as String;
+                            final fueraDeRango = d['fueraDeRango'] == true;
                             Color estatusColor = estatus == 'Puntual' ? Colors.green : estatus == 'Retardo' ? Colors.orange : Colors.red;
                             
                             return ListTile(
@@ -304,10 +305,34 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
                               ),
                               title: Text('${d['fecha']} - ${d['nombreCompleto']} (${d['numeroEmpleado']})'),
                               subtitle: Text('Turno: ${d['turnoNombre']} | Entrada: ${d['horaEntradaTurno'] ?? '-'} | Real: ${d['horaEntradaReal'] ?? '-'}${d['minutosRetardo'] > 0 ? ' | ${d['minutosRetardo']} min tarde' : ''}'),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                decoration: BoxDecoration(color: estatusColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: estatusColor)),
-                                child: Text(estatus, style: TextStyle(color: estatusColor, fontWeight: FontWeight.bold, fontSize: 12)),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // 👇 CHIP DE FUERA DE SUCURSAL (solo warning) 👇
+                                  if (fueraDeRango)
+                                    Container(
+                                      margin: const EdgeInsets.only(right: 8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Text(
+                                        'Fuera de Sucursal',
+                                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  // 👆 FIN DEL CHIP 👆
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: estatusColor.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: estatusColor),
+                                    ),
+                                    child: Text(estatus, style: TextStyle(color: estatusColor, fontWeight: FontWeight.bold, fontSize: 12)),
+                                  ),
+                                ],
                               ),
                             );
                           },
