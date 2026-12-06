@@ -215,6 +215,16 @@ class ApiService {
     throw Exception('Error al editar: ${response.body}');
   }
 
+  static Future<void> eliminarEmpresa(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/empresa/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Error al eliminar empresa: ${response.body}');
+    }
+  }
+
   static Future<void> eliminarEmpleado(String id) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/api/employee/$id'),
@@ -432,14 +442,13 @@ class ApiService {
   // =====================================================
   // SUCURSALES
   // =====================================================
-  static Future<List<dynamic>> listarSucursales() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/api/Sucursal'),
-      headers: _headers(withAuth: true),
+  static Future<List<dynamic>> listarSucursales({String? cuentaId}) async {
+    final uri = Uri.parse('$baseUrl/api/Sucursal').replace(
+      queryParameters: cuentaId != null ? {'cuentaId': cuentaId} : null,
     );
+    final response = await http.get(uri, headers: _headers(withAuth: true));
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      // Manejo por si el backend devuelve un objeto único en lugar de un array
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
       if (data is List) return data;
       if (data is Map) return [data];
       return [];
@@ -447,12 +456,16 @@ class ApiService {
     throw Exception('Error al cargar sucursales');
   }
 
+  // =====================================================
+  // CREAR SUCURSALES
+  // =====================================================
   static Future<void> crearSucursal({
     required String nombre,
     String? direccion,
     double? latitud,
     double? longitud,
     int? radioMetros,
+    String? cuentaId, // 👈 NUEVO
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/Sucursal'),
@@ -463,6 +476,7 @@ class ApiService {
         'latitud': latitud,
         'longitud': longitud,
         'radioMetros': radioMetros ?? 100,
+        if (cuentaId != null) 'cuentaId': cuentaId, // 👈 NUEVO
       }),
     );
     if (response.statusCode != 200) {
@@ -490,6 +504,7 @@ class ApiService {
   static Future<void> crearTurno({
     required String nombre,
     required String colorHex,
+    required int numeroChecadas, // 👈 NUEVO
     required List<Map<String, dynamic>> detalles,
   }) async {
     final response = await http.post(
@@ -498,6 +513,7 @@ class ApiService {
       body: jsonEncode({
         'nombre': nombre,
         'colorHex': colorHex,
+        'numeroChecadas': numeroChecadas, // 👈 NUEVO
         'detalles': detalles,
       }),
     );
@@ -537,6 +553,7 @@ class ApiService {
     double? latitud,
     double? longitud,
     int? radioMetros,
+    String? cuentaId, // 👈 NUEVO
   }) async {
     final response = await http.put(
       Uri.parse('$baseUrl/api/Sucursal/$id'),
@@ -547,6 +564,7 @@ class ApiService {
         'latitud': latitud,
         'longitud': longitud,
         'radioMetros': radioMetros ?? 100,
+        if (cuentaId != null) 'cuentaId': cuentaId, // 👈 NUEVO
       }),
     );
     if (response.statusCode != 200) {
@@ -571,6 +589,7 @@ class ApiService {
     required String id,
     required String nombre,
     required String colorHex,
+    required int numeroChecadas, // 👈 NUEVO
     required List<Map<String, dynamic>> detalles,
   }) async {
     final response = await http.put(
@@ -579,6 +598,7 @@ class ApiService {
       body: jsonEncode({
         'nombre': nombre,
         'colorHex': colorHex,
+        'numeroChecadas': numeroChecadas, // 👈 NUEVO
         'detalles': detalles,
       }),
     );
@@ -676,5 +696,101 @@ class ApiService {
     final response = await http.get(uri, headers: _headers(withAuth: true));
     if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
     throw Exception('Error al obtener reporte de ausencias');
+  }
+
+  // =====================================================
+  // EMPRESAS
+  // =====================================================
+  static Future<List<dynamic>> listarEmpresasAdmin() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/empresa'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      return (data is List) ? data : [];
+    }
+    throw Exception('Error al listar empresas');
+  }
+
+  static Future<void> crearEmpresa({
+    required String nombreComercial,
+    String? rfc,
+    String? tipoCuenta,
+    String? vendedorId,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/empresa'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombreComercial': nombreComercial,
+        'rfc': rfc,
+        'tipoCuenta': tipoCuenta ?? 'Empresa',
+        'vendedorId': vendedorId,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Error al crear empresa: ${response.body}');
+    }
+  }
+
+  static Future<void> editarEmpresa({
+    required String id,
+    required String nombreComercial,
+    String? rfc,
+    String? tipoCuenta,
+    String? vendedorId,
+  }) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/empresa/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombreComercial': nombreComercial,
+        'rfc': rfc,
+        'tipoCuenta': tipoCuenta ?? 'Empresa',
+        'vendedorId': vendedorId,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Error al editar empresa: ${response.body}');
+    }
+  }
+
+  // =====================================================
+  // DÍAS FERIADOS
+  // =====================================================
+  static Future<List<dynamic>> listarDiasFeriados() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/diaferiado'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      return (data is List) ? data : [];
+    }
+    throw Exception('Error al listar días feriados');
+  }
+
+  static Future<void> crearDiaFeriado({
+    required DateTime fecha,
+    required String descripcion,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/diaferiado'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'fecha': fecha.toIso8601String(),
+        'descripcion': descripcion,
+      }),
+    );
+    if (response.statusCode != 200) throw Exception('Error al crear día feriado');
+  }
+
+  static Future<void> eliminarDiaFeriado(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/diaferiado/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar día feriado');
   }
 }
