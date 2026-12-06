@@ -122,7 +122,8 @@ class _CatalogoTurnosScreenState extends State<CatalogoTurnosScreen> {
   void _mostrarModalTurno({dynamic turno}) {
     final nombreCtrl = TextEditingController(text: turno?['nombre']);
     final esEdicion = turno != null;
-    
+    int numeroChecadas = turno?['numeroChecadas'] ?? 2; // 👈 NUEVO
+
     // Lista de detalles (si es edición, cargamos los existentes; si no, generamos L-V)
     List<Map<String, dynamic>> detalles = [];
     if (esEdicion && turno['detalles'] != null) {
@@ -133,6 +134,8 @@ class _CatalogoTurnosScreenState extends State<CatalogoTurnosScreen> {
           'diaSemana': i,
           'horaEntrada': i <= 5 ? '09:00:00' : '00:00:00',
           'horaSalida': i <= 5 ? '18:00:00' : '00:00:00',
+          'horaComida': i <= 5 ? '14:00:00' : null,   // 👈 NUEVO
+          'horaRegreso': i <= 5 ? '15:00:00' : null,  // 👈 NUEVO
           'toleranciaMin': i <= 5 ? 10 : 0,
           'esLaborable': i <= 5,
         });
@@ -154,6 +157,17 @@ class _CatalogoTurnosScreenState extends State<CatalogoTurnosScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       TextField(controller: nombreCtrl, decoration: const InputDecoration(labelText: 'Nombre del turno', border: OutlineInputBorder())),
+                      const SizedBox(height: 12),
+                      // 👇 DROPDOWN DE NÚMERO DE CHECADAS 👇
+                      DropdownButtonFormField<int>(
+                        initialValue: numeroChecadas,
+                        decoration: const InputDecoration(labelText: 'Número de checadas', border: OutlineInputBorder()),
+                        items: const [
+                          DropdownMenuItem(value: 2, child: Text('2 checadas (Entrada / Salida)')),
+                          DropdownMenuItem(value: 4, child: Text('4 checadas (Entrada / Comida / Regreso / Salida)')),
+                        ],
+                        onChanged: (value) => setStateDialog(() => numeroChecadas = value!),
+                      ),
                       const SizedBox(height: 16),
                       const Text('Configuración por día:', style: TextStyle(fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
@@ -162,7 +176,7 @@ class _CatalogoTurnosScreenState extends State<CatalogoTurnosScreen> {
                         final dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
                         final dia = dias[(d['diaSemana'] as int) - 1];
                         final laborable = d['esLaborable'] as bool;
-                        
+
                         return Card(
                           margin: const EdgeInsets.only(bottom: 8),
                           child: Padding(
@@ -174,61 +188,99 @@ class _CatalogoTurnosScreenState extends State<CatalogoTurnosScreen> {
                                     SizedBox(width: 100, child: Text(dia, style: const TextStyle(fontWeight: FontWeight.bold))),
                                     Switch(
                                       value: laborable,
-                                      onChanged: (val) {
-                                        setStateDialog(() {
-                                          detalles[index]['esLaborable'] = val;
-                                        });
-                                      },
+                                      onChanged: (val) => setStateDialog(() => detalles[index]['esLaborable'] = val),
                                     ),
                                     if (!laborable) const Text('No laborable', style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic)),
                                   ],
                                 ),
                                 if (laborable)
-                                  Row(
+                                  Column(
                                     children: [
-                                      Expanded(
-                                        child: InkWell(
-                                          onTap: () async {
-                                            final hora = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
-                                            if (hora != null) {
-                                              setStateDialog(() {
-                                                detalles[index]['horaEntrada'] = '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}:00';
-                                              });
-                                            }
-                                          },
-                                          child: InputDecorator(
-                                            decoration: const InputDecoration(labelText: 'Entrada', border: OutlineInputBorder()),
-                                            child: Text(detalles[index]['horaEntrada'] ?? ''),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: InkWell(
+                                              onTap: () async {
+                                                final hora = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
+                                                if (hora != null) {
+                                                  setStateDialog(() {
+                                                    detalles[index]['horaEntrada'] = '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}:00';
+                                                  });
+                                                }
+                                              },
+                                              child: InputDecorator(
+                                                decoration: const InputDecoration(labelText: 'Entrada', border: OutlineInputBorder()),
+                                                child: Text(detalles[index]['horaEntrada'] ?? ''),
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: InkWell(
-                                          onTap: () async {
-                                            final hora = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 18, minute: 0));
-                                            if (hora != null) {
-                                              setStateDialog(() {
-                                                detalles[index]['horaSalida'] = '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}:00';
-                                              });
-                                            }
-                                          },
-                                          child: InputDecorator(
-                                            decoration: const InputDecoration(labelText: 'Salida', border: OutlineInputBorder()),
-                                            child: Text(detalles[index]['horaSalida'] ?? ''),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: InkWell(
+                                              onTap: () async {
+                                                final hora = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 18, minute: 0));
+                                                if (hora != null) {
+                                                  setStateDialog(() {
+                                                    detalles[index]['horaSalida'] = '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}:00';
+                                                  });
+                                                }
+                                              },
+                                              child: InputDecorator(
+                                                decoration: const InputDecoration(labelText: 'Salida', border: OutlineInputBorder()),
+                                                child: Text(detalles[index]['horaSalida'] ?? ''),
+                                              ),
+                                            ),
                                           ),
-                                        ),
+                                        ],
                                       ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: TextFormField(
-                                          initialValue: (detalles[index]['toleranciaMin'] ?? 10).toString(),
-                                          decoration: const InputDecoration(labelText: 'Tol. (min)', border: OutlineInputBorder()),
-                                          keyboardType: TextInputType.number,
-                                          onChanged: (val) {
-                                            detalles[index]['toleranciaMin'] = int.tryParse(val) ?? 0;
-                                          },
+                                      // 👇 CAMPOS DE COMIDA Y REGRESO (solo si numeroChecadas == 4) 👇
+                                      if (numeroChecadas == 4) ...[
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: InkWell(
+                                                onTap: () async {
+                                                  final hora = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 14, minute: 0));
+                                                  if (hora != null) {
+                                                    setStateDialog(() {
+                                                      detalles[index]['horaComida'] = '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}:00';
+                                                    });
+                                                  }
+                                                },
+                                                child: InputDecorator(
+                                                  decoration: const InputDecoration(labelText: 'Hora Comida', border: OutlineInputBorder()),
+                                                  child: Text(detalles[index]['horaComida'] ?? ''),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: InkWell(
+                                                onTap: () async {
+                                                  final hora = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 15, minute: 0));
+                                                  if (hora != null) {
+                                                    setStateDialog(() {
+                                                      detalles[index]['horaRegreso'] = '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}:00';
+                                                    });
+                                                  }
+                                                },
+                                                child: InputDecorator(
+                                                  decoration: const InputDecoration(labelText: 'Hora Regreso', border: OutlineInputBorder()),
+                                                  child: Text(detalles[index]['horaRegreso'] ?? ''),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
+                                      ],
+                                      // 👆 FIN DE CAMPOS DE COMIDA/REGRESO 👆
+                                      const SizedBox(height: 8),
+                                      TextFormField(
+                                        initialValue: (detalles[index]['toleranciaMin'] ?? 10).toString(),
+                                        decoration: const InputDecoration(labelText: 'Tolerancia (min)', border: OutlineInputBorder()),
+                                        keyboardType: TextInputType.number,
+                                        onChanged: (val) => detalles[index]['toleranciaMin'] = int.tryParse(val) ?? 0,
                                       ),
                                     ],
                                   ),
@@ -252,12 +304,14 @@ class _CatalogoTurnosScreenState extends State<CatalogoTurnosScreen> {
                           id: turno['turnoId'],
                           nombre: nombreCtrl.text.trim(),
                           colorHex: turno['colorHex'] ?? '#0F766E',
+                          numeroChecadas: numeroChecadas, // 👈 NUEVO
                           detalles: detalles,
                         );
                       } else {
                         await ApiService.crearTurno(
                           nombre: nombreCtrl.text.trim(),
                           colorHex: '#0F766E',
+                          numeroChecadas: numeroChecadas, // 👈 NUEVO
                           detalles: detalles,
                         );
                       }

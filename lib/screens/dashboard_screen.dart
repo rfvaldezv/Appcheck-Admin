@@ -5,8 +5,10 @@ import 'package:file_saver/file_saver.dart';
 import '../services/api_service.dart';
 import 'login_screen.dart';
 import 'dashboard_home_screen.dart';
+import 'empresas_screen.dart';
 import 'catalogo_sucursales_screen.dart';
 import 'catalogo_turnos_screen.dart';
+import 'dias_feriados_screen.dart';
 import 'asistencia_diaria_screen.dart';
 import 'horas_extra_screen.dart';
 import 'retardos_screen.dart';
@@ -272,7 +274,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _menuItem(0, Icons.dashboard, 'Resumen'),
             _menuItem(1, Icons.devices, 'Kioskos'),
             
-            // 👇 SUCURSALES Y TURNOS (catálogos) 👇
+            ListTile(
+              leading: const Icon(Icons.business, color: Colors.white70),
+              title: const Text('Empresas', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const EmpresasScreen()),
+                );
+              },
+            ),
+            // 👇 CATÁLOGOS 👇
             ListTile(
               leading: const Icon(Icons.store, color: Colors.white70),
               title: const Text('Sucursales', style: TextStyle(color: Colors.white)),
@@ -292,6 +305,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const CatalogoTurnosScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.event_busy, color: Colors.white70),
+              title: const Text('Días Feriados', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const DiasFeriadosScreen()),
                 );
               },
             ),
@@ -389,16 +413,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _menuItem(0, Icons.dashboard, 'Resumen'),
           _menuItem(1, Icons.devices, 'Kioskos'),
           
-          // 👇 NUEVOS CATÁLOGOS EN ESCRITORIO 👇
+          ListTile(
+            leading: const Icon(Icons.business, color: Colors.white70),
+            title: const Text('Empresas', style: TextStyle(color: Colors.white)),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const EmpresasScreen()),
+              );
+            },
+          ),
+          // 👇 CATÁLOGOS 👇
           ListTile(
             leading: const Icon(Icons.store, color: Colors.white70),
             title: const Text('Sucursales', style: TextStyle(color: Colors.white)),
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const CatalogoSucursalesScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => const CatalogoSucursalesScreen()),
               );
             },
           ),
@@ -408,51 +440,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const CatalogoTurnosScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => const CatalogoTurnosScreen()),
               );
             },
           ),
-          // 👆 FIN DE NUEVOS CATÁLOGOS 👆
+          ListTile(
+            leading: const Icon(Icons.event_busy, color: Colors.white70),
+            title: const Text('Días Feriados', style: TextStyle(color: Colors.white)),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const DiasFeriadosScreen()),
+              );
+            },
+          ),
+          // 👆 FIN DE CATÁLOGOS 👆
 
           _menuItem(2, Icons.people, 'Empleados'),
           _menuItem(3, Icons.file_download, 'Reportes STPS'),
-	  ListTile(
-	    leading: const Icon(Icons.assessment, color: Colors.white70),
-	    title: const Text('Asistencia Diaria', style: TextStyle(color: Colors.white)),
-	    onTap: () {
-	      Navigator.push(
-	        context,
-	        MaterialPageRoute(builder: (context) => const AsistenciaDiariaScreen()),
-	      );
-	    },
-	  ),
-	  ListTile(
-	    leading: const Icon(Icons.timer, color: Colors.white70),
-	    title: const Text('Horas Extra', style: TextStyle(color: Colors.white)),
-	    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const HorasExtraScreen())),
-	  ),
-	  ListTile(
-	    leading: const Icon(Icons.warning, color: Colors.white70),
-	    title: const Text('Retardos', style: TextStyle(color: Colors.white)),
-	    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const RetardosScreen())),
-	  ),
-	  ListTile(
-	    leading: const Icon(Icons.person_off, color: Colors.white70),
-	    title: const Text('Ausencias', style: TextStyle(color: Colors.white)),
-	    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AusenciasScreen())),
-	  ),
-          _menuItem(4, Icons.receipt_long, 'Mi Suscripción'), // Corregido acento
+          ListTile(
+            leading: const Icon(Icons.assessment, color: Colors.white70),
+            title: const Text('Asistencia Diaria', style: TextStyle(color: Colors.white)),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AsistenciaDiariaScreen()),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.timer, color: Colors.white70),
+            title: const Text('Horas Extra', style: TextStyle(color: Colors.white)),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const HorasExtraScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.warning, color: Colors.white70),
+            title: const Text('Retardos', style: TextStyle(color: Colors.white)),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const RetardosScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.person_off, color: Colors.white70),
+            title: const Text('Ausencias', style: TextStyle(color: Colors.white)),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AusenciasScreen())),
+          ),
+          _menuItem(4, Icons.receipt_long, 'Mi Suscripción'),
           _menuItem(5, Icons.fact_check, 'Facturas'),
           const Spacer(),
           const Divider(color: Colors.white24),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.white70),
-            title: const Text(
-              'Cerrar Sesión', // Corregido acento
-              style: TextStyle(color: Colors.white70),
-            ),
+            title: const Text('Cerrar Sesión', style: TextStyle(color: Colors.white70)),
             onTap: _cerrarSesion,
           ),
           const SizedBox(height: 20),

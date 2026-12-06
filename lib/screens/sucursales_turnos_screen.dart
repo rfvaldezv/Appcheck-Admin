@@ -244,11 +244,12 @@ class _SucursalesTurnosScreenState extends State<SucursalesTurnosScreen> with Si
                   };
                 });
 
-                await ApiService.crearTurno(
-                  nombre: nombreCtrl.text,
-                  colorHex: '#2196F3',
-                  detalles: detalles,
-                );
+		await ApiService.crearTurno(
+		  nombre: nombreCtrl.text,
+		  colorHex: '#2196F3',
+		  numeroChecadas: detalles.length,   // 👈 FIX: requerido
+		  detalles: detalles,
+		);
                 if (context.mounted) Navigator.pop(context);
                 _cargarDatos();
               } catch (e) {
