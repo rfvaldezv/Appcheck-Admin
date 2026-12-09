@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/login_screen.dart';
 
 void main() {
-  // 👇 ESTA LÍNEA ES LA CLAVE: inicializa los plugins antes de runApp
   WidgetsFlutterBinding.ensureInitialized();
-  
   runApp(const AppCheckAdminApp());
 }
 
@@ -25,6 +24,19 @@ class AppCheckAdminApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'Roboto',
       ),
+      // 👇 LOCALIZACIÓN AL ESPAÑOL 👇
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('es', 'MX'),
+        Locale('es'),
+        Locale('en'),
+      ],
+      locale: const Locale('es', 'MX'),
+      // 👆 FIN LOCALIZACIÓN 👆
       home: const LoginScreen(),
     );
   }

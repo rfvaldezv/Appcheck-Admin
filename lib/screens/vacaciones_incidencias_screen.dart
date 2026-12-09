@@ -266,6 +266,10 @@ class _VacacionesIncidenciasScreenState extends State<VacacionesIncidenciasScree
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         title: const Text('Vacaciones e Incidencias'),
         bottom: TabBar(
           controller: _tabController,

@@ -223,15 +223,24 @@ Future<void> mostrarModalEditarEmpleado(BuildContext context, Map<String, dynami
 
   List<dynamic> sucursales = [];
   List<dynamic> turnos = [];
+  List<dynamic> areas = [];
+  List<dynamic> puestos = [];
+  List<dynamic> sexos = [];
   try {
     sucursales = await ApiService.listarSucursales();
     turnos = await ApiService.listarTurnos();
+    areas = await ApiService.listarAreas();
+    puestos = await ApiService.listarPuestos();
+    sexos = await ApiService.listarSexos();
   } catch (e) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error cargando catálogos: $e'), backgroundColor: Colors.red));
   }
 
   String? sucursalSeleccionada = empleado['sucursalId'] as String?;
   String? turnoSeleccionado = null;
+  String? areaSeleccionada = empleado['areaId'] as String?;
+  String? puestoSeleccionado = empleado['puestoId'] as String?;
+  String? sexoSeleccionado = empleado['sexoId'] as String?;
 
   await showDialog(
     context: context,
@@ -299,6 +308,45 @@ Future<void> mostrarModalEditarEmpleado(BuildContext context, Map<String, dynami
                         )),
                       ],
                       onChanged: (value) => setStateDialog(() => turnoSeleccionado = value),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      initialValue: areaSeleccionada,
+                      decoration: const InputDecoration(labelText: 'Área (opcional)', border: OutlineInputBorder()),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('Sin área')),
+                        ...areas.map((a) => DropdownMenuItem(
+                          value: a['areaId'] as String,
+                          child: Text(a['nombre'] ?? 'Sin nombre'),
+                        )),
+                      ],
+                      onChanged: (value) => setStateDialog(() => areaSeleccionada = value),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      initialValue: puestoSeleccionado,
+                      decoration: const InputDecoration(labelText: 'Puesto (opcional)', border: OutlineInputBorder()),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('Sin puesto')),
+                        ...puestos.map((p) => DropdownMenuItem(
+                          value: p['puestoId'] as String,
+                          child: Text(p['nombre'] ?? 'Sin nombre'),
+                        )),
+                      ],
+                      onChanged: (value) => setStateDialog(() => puestoSeleccionado = value),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      initialValue: sexoSeleccionado,
+                      decoration: const InputDecoration(labelText: 'Sexo (opcional)', border: OutlineInputBorder()),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('Sin especificar')),
+                        ...sexos.map((s) => DropdownMenuItem(
+                          value: s['sexoId'] as String,
+                          child: Text(s['nombre'] ?? 'Sin nombre'),
+                        )),
+                      ],
+                      onChanged: (value) => setStateDialog(() => sexoSeleccionado = value),
                     ),
                     const SizedBox(height: 16),
                     const Text('Actualizar Rostro (3 Fotos)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
@@ -376,6 +424,9 @@ Future<void> mostrarModalEditarEmpleado(BuildContext context, Map<String, dynami
                             fotosBase64: fotosValidas,
                             sucursalId: sucursalSeleccionada,
                             turnoId: turnoSeleccionado,
+                            areaId: areaSeleccionada,
+                            puestoId: puestoSeleccionado,
+                            sexoId: sexoSeleccionado,
                           );
                           if (!context.mounted) return;
                           Navigator.pop(context);

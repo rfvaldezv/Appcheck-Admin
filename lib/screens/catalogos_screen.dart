@@ -27,6 +27,10 @@ class _CatalogosScreenState extends State<CatalogosScreen> with SingleTickerProv
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         title: const Text('Catálogos'),
         bottom: TabBar(
           controller: _tabController,
@@ -34,7 +38,7 @@ class _CatalogosScreenState extends State<CatalogosScreen> with SingleTickerProv
             Tab(text: 'Áreas', icon: Icon(Icons.business)),
             Tab(text: 'Puestos', icon: Icon(Icons.work)),
             Tab(text: 'Sexos', icon: Icon(Icons.people)),
-            Tab(text: 'Faltas Just.', icon: Icon(Icons.event_busy)),
+            Tab(text: 'Faltas Justificadas', icon: Icon(Icons.event_busy)),
           ],
         ),
       ),

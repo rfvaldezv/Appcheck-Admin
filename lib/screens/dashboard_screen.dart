@@ -280,7 +280,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               leading: const Icon(Icons.business, color: Colors.white70),
               title: const Text('Empresas', style: TextStyle(color: Colors.white)),
               onTap: () {
-                Navigator.pop(context);
+                Navigator.pop(context); // Cierra el drawer
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const EmpresasScreen()),
@@ -321,28 +321,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 );
               },
             ),
-	    ListTile(
-	      leading: const Icon(Icons.beach_access, color: Colors.white70),
-	      title: const Text('Vacaciones e Incidencias', style: TextStyle(color: Colors.white)),
-	      onTap: () {
-	        Navigator.pop(context);
-	        Navigator.push(
-	          context,
-	          MaterialPageRoute(builder: (context) => const VacacionesIncidenciasScreen()),
-	        );
-	      },
-	    ),
-	    ListTile(
-	      leading: const Icon(Icons.category, color: Colors.white70),
-	      title: const Text('Catálogos', style: TextStyle(color: Colors.white)),
-	      onTap: () {
-	        Navigator.pop(context);
-	        Navigator.push(
-	          context,
-	          MaterialPageRoute(builder: (context) => const CatalogosScreen()),
-	        );
-	      },
-	    ),	
+            // 👇 NUEVOS (Reordenados) 👇
+            ListTile(
+              leading: const Icon(Icons.beach_access, color: Colors.white70),
+              title: const Text('Vacaciones e Incidencias', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const VacacionesIncidenciasScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.category, color: Colors.white70),
+              title: const Text('Catálogos', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const CatalogosScreen()),
+                );
+              },
+            ),
             // 👆 FIN DE CATÁLOGOS 👆
 
             _menuItem(2, Icons.people, 'Empleados'),
@@ -478,10 +479,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
             },
           ),
+          // 👇 NUEVOS (Reordenados y SIN Navigator.pop) 👇
+          ListTile(
+            leading: const Icon(Icons.beach_access, color: Colors.white70),
+            title: const Text('Vacaciones e Incidencias', style: TextStyle(color: Colors.white)),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const VacacionesIncidenciasScreen()),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.category, color: Colors.white70),
+            title: const Text('Catálogos', style: TextStyle(color: Colors.white)),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CatalogosScreen()),
+              );
+            },
+          ),
           // 👆 FIN DE CATÁLOGOS 👆
 
           _menuItem(2, Icons.people, 'Empleados'),
           _menuItem(3, Icons.file_download, 'Reportes STPS'),
+          
           ListTile(
             leading: const Icon(Icons.assessment, color: Colors.white70),
             title: const Text('Asistencia Diaria', style: TextStyle(color: Colors.white)),
@@ -507,6 +530,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             title: const Text('Ausencias', style: TextStyle(color: Colors.white)),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AusenciasScreen())),
           ),
+          
           _menuItem(4, Icons.receipt_long, 'Mi Suscripción'),
           _menuItem(5, Icons.fact_check, 'Facturas'),
           const Spacer(),
