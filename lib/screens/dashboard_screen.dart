@@ -8,7 +8,9 @@ import 'dashboard_home_screen.dart';
 import 'empresas_screen.dart';
 import 'catalogo_sucursales_screen.dart';
 import 'catalogo_turnos_screen.dart';
+import 'catalogos_screen.dart';
 import 'dias_feriados_screen.dart';
+import 'vacaciones_incidencias_screen.dart';
 import 'asistencia_diaria_screen.dart';
 import 'horas_extra_screen.dart';
 import 'retardos_screen.dart';
@@ -319,6 +321,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 );
               },
             ),
+	    ListTile(
+	      leading: const Icon(Icons.beach_access, color: Colors.white70),
+	      title: const Text('Vacaciones e Incidencias', style: TextStyle(color: Colors.white)),
+	      onTap: () {
+	        Navigator.pop(context);
+	        Navigator.push(
+	          context,
+	          MaterialPageRoute(builder: (context) => const VacacionesIncidenciasScreen()),
+	        );
+	      },
+	    ),
+	    ListTile(
+	      leading: const Icon(Icons.category, color: Colors.white70),
+	      title: const Text('Catálogos', style: TextStyle(color: Colors.white)),
+	      onTap: () {
+	        Navigator.pop(context);
+	        Navigator.push(
+	          context,
+	          MaterialPageRoute(builder: (context) => const CatalogosScreen()),
+	        );
+	      },
+	    ),	
             // 👆 FIN DE CATÁLOGOS 👆
 
             _menuItem(2, Icons.people, 'Empleados'),

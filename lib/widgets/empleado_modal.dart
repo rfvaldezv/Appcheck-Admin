@@ -14,15 +14,24 @@ Future<void> mostrarModalAltaEmpleado(BuildContext context, {required VoidCallba
   String metodoSeleccionado = 'QR';
   String? sucursalSeleccionada;
   String? turnoSeleccionado;
+  String? areaSeleccionada;
+  String? puestoSeleccionado;
+  String? sexoSeleccionado;
   bool guardando = false;
   final List<String?> fotos = [null, null, null];
   final List<String> etiquetas = ['Foto Frontal (Obligatoria)', 'Perfil Izquierdo (Recomendada)', 'Perfil Derecho (Recomendada)'];
 
   List<dynamic> sucursales = [];
   List<dynamic> turnos = [];
+  List<dynamic> areas = [];
+  List<dynamic> puestos = [];
+  List<dynamic> sexos = [];
   try {
     sucursales = await ApiService.listarSucursales();
     turnos = await ApiService.listarTurnos();
+    areas = await ApiService.listarAreas();
+    puestos = await ApiService.listarPuestos();
+    sexos = await ApiService.listarSexos();
   } catch (e) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error cargando catálogos: $e'), backgroundColor: Colors.red));
   }
@@ -72,6 +81,27 @@ Future<void> mostrarModalAltaEmpleado(BuildContext context, {required VoidCallba
                       items: turnos.map((t) => DropdownMenuItem(value: t['turnoId'] as String, child: Text(t['nombre'] ?? 'Sin nombre'))).toList(),
                       onChanged: (value) => setStateDialog(() => turnoSeleccionado = value),
                     ),
+		    const SizedBox(height: 16),
+		    DropdownButtonFormField<String>(
+		      initialValue: areaSeleccionada,
+		      decoration: const InputDecoration(labelText: 'Área (opcional)', border: OutlineInputBorder()),
+		      items: areas.map((a) => DropdownMenuItem(value: a['areaId'] as String, child: Text(a['nombre'] ?? 'Sin nombre'))).toList(),
+		      onChanged: (value) => setStateDialog(() => areaSeleccionada = value),
+		    ),
+		    const SizedBox(height: 16),
+		    DropdownButtonFormField<String>(
+		      initialValue: puestoSeleccionado,
+		      decoration: const InputDecoration(labelText: 'Puesto (opcional)', border: OutlineInputBorder()),
+		      items: puestos.map((p) => DropdownMenuItem(value: p['puestoId'] as String, child: Text(p['nombre'] ?? 'Sin nombre'))).toList(),
+		      onChanged: (value) => setStateDialog(() => puestoSeleccionado = value),
+		    ),
+		    const SizedBox(height: 16),
+		    DropdownButtonFormField<String>(
+		      initialValue: sexoSeleccionado,
+		    decoration: const InputDecoration(labelText: 'Sexo (opcional)', border: OutlineInputBorder()),
+		    items: sexos.map((s) => DropdownMenuItem(value: s['sexoId'] as String, child: Text(s['nombre'] ?? 'Sin nombre'))).toList(),
+		    onChanged: (value) => setStateDialog(() => sexoSeleccionado = value),
+		    ),
                     const SizedBox(height: 16),
                     const Text('Registro Facial (3 Fotos)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     const SizedBox(height: 8),
@@ -151,6 +181,9 @@ Future<void> mostrarModalAltaEmpleado(BuildContext context, {required VoidCallba
                             fotosBase64: fotosValidas,
                             sucursalId: sucursalSeleccionada,
                             turnoId: turnoSeleccionado,
+			    areaId: areaSeleccionada,
+			    puestoId: puestoSeleccionado,
+			    sexoId: sexoSeleccionado,
                           );
                           if (!context.mounted) return;
                           Navigator.pop(context);

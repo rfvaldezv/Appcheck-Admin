@@ -99,12 +99,12 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
 
           // KPIs grid
           GridView.count(
-            crossAxisCount: 4,
+            crossAxisCount: 5,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
-            childAspectRatio: 2.5,
+            childAspectRatio: 2.2,
             children: [
               _kpiCard('Total Checadas', '${kpis['totalChecadas']}', Icons.fingerprint, Colors.blue),
               _kpiCard('Empleados', '${kpis['totalEmpleados']}', Icons.people, Colors.orange),
@@ -114,6 +114,8 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
               _kpiCard('Ausencias', '${kpis['ausencias']}', Icons.person_off, Colors.brown),
               _kpiCard('Sucursales', '${kpis['totalSucursales']}', Icons.business, Colors.teal),
               _kpiCard('Kioskos', '${kpis['totalKioskos']}', Icons.devices, Colors.indigo),
+              _kpiCard('Vacaciones Hoy', '${kpis['vacacionesHoy'] ?? 0}', Icons.beach_access, Colors.cyan),
+              _kpiCard('Faltas Just. Hoy', '${kpis['faltasJustificadasHoy'] ?? 0}', Icons.verified, Colors.deepPurple),
             ],
           ),
           const SizedBox(height: 32),

@@ -161,10 +161,13 @@ class ApiService {
     required String nombreCompleto,
     required String pinRespaldo,
     required String metodoLectura,
-    List<String>? fotosBase64,  // 👈 CAMBIO: Lista de fotos
     String? sucursalId,
     String? turnoId,
-  }) async {
+    String? areaId,
+    String? puestoId,
+    String? sexoId,
+    List<String> fotosBase64 = const [],
+   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/employee'),
       headers: _headers(withAuth: true),
@@ -176,6 +179,9 @@ class ApiService {
         if (fotosBase64 != null && fotosBase64.isNotEmpty) 'fotosBase64': fotosBase64, // 👈 Lista
         if (sucursalId != null) 'sucursalId': sucursalId,
         if (turnoId != null) 'turnoId': turnoId,
+        'areaId': areaId,
+        'puestoId': puestoId,
+        'sexoId': sexoId,
       }),
     );
     if (response.statusCode == 200) {
@@ -194,6 +200,9 @@ class ApiService {
     List<String>? fotosBase64,  // 👈 CAMBIO: Lista de fotos
     String? sucursalId,
     String? turnoId,
+    String? areaId,
+    String? puestoId,
+    String? sexoId,
   }) async {
     final response = await http.put(
       Uri.parse('$baseUrl/api/employee/$id'),
@@ -207,6 +216,9 @@ class ApiService {
         if (fotosBase64 != null && fotosBase64.isNotEmpty) 'fotosBase64': fotosBase64, // 👈 Lista
         if (sucursalId != null) 'sucursalId': sucursalId,
         if (turnoId != null) 'turnoId': turnoId,
+        'areaId': areaId,
+        'puestoId': puestoId,
+        'sexoId': sexoId,
       }),
     );
     if (response.statusCode == 200) {
@@ -792,5 +804,214 @@ class ApiService {
       headers: _headers(withAuth: true),
     );
     if (response.statusCode != 200) throw Exception('Error al eliminar día feriado');
+  }
+
+  // =====================================================
+  // CATÁLOGOS: ÁREAS
+  // =====================================================
+  static Future<List<dynamic>> listarAreas() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/area'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar áreas');
+  }
+
+  static Future<void> crearArea(String nombre) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/area'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({'nombre': nombre}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al crear área');
+    }
+  }
+
+  static Future<void> editarArea(String id, String nombre) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/area/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({'nombre': nombre}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al editar área');
+    }
+  }
+
+  static Future<void> eliminarArea(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/area/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar área');
+  }
+
+  // =====================================================
+  // CATÁLOGOS: PUESTOS
+  // =====================================================
+  static Future<List<dynamic>> listarPuestos() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/puesto'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar puestos');
+  }
+
+  static Future<void> crearPuesto(String nombre) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/puesto'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({'nombre': nombre}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al crear puesto');
+    }
+  }
+
+  static Future<void> editarPuesto(String id, String nombre) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/puesto/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({'nombre': nombre}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al editar puesto');
+    }
+  }
+
+  static Future<void> eliminarPuesto(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/puesto/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar puesto');
+  }
+
+  // =====================================================
+  // CATÁLOGOS: SEXOS (solo lectura)
+  // =====================================================
+  static Future<List<dynamic>> listarSexos() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/sexo'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar sexos');
+  }
+
+  // =====================================================
+  // CATÁLOGOS: FALTAS JUSTIFICADAS
+  // =====================================================
+  static Future<List<dynamic>> listarFaltasJustificadas() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/faltajustificada'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar faltas justificadas');
+  }
+
+  static Future<void> crearFaltaJustificada(String nombre) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/faltajustificada'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({'nombre': nombre}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al crear falta');
+    }
+  }
+
+  static Future<void> eliminarFaltaJustificada(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/faltajustificada/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar falta');
+  }
+
+  // =====================================================
+  // VACACIONES
+  // =====================================================
+  static Future<List<dynamic>> listarVacaciones(String empleadoId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/vacacion/empleado/$empleadoId'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar vacaciones');
+  }
+
+  static Future<void> crearVacacion({
+    required String empleadoId,
+    required DateTime fechaInicio,
+    required DateTime fechaFin,
+    String? estatus,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/vacacion'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'empleadoId': empleadoId,
+        'fechaInicio': fechaInicio.toUtc().toIso8601String(),
+        'fechaFin': fechaFin.toUtc().toIso8601String(),
+        'estatus': estatus ?? 'Aprobado',
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al crear vacación');
+    }
+  }
+
+  static Future<void> eliminarVacacion(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/vacacion/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar vacación');
+  }
+
+  // =====================================================
+  // INCIDENCIAS
+  // =====================================================
+  static Future<List<dynamic>> listarIncidencias(String empleadoId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/incidencia/empleado/$empleadoId'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar incidencias');
+  }
+
+  static Future<void> crearIncidencia({
+    required String empleadoId,
+    required DateTime fecha,
+    String? faltaJustificadaId,
+    String? comentarios,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/incidencia'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'empleadoId': empleadoId,
+        'fecha': fecha.toUtc().toIso8601String(),
+        'faltaJustificadaId': faltaJustificadaId,
+        'comentarios': comentarios,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al crear incidencia');
+    }
+  }
+
+  static Future<void> eliminarIncidencia(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/incidencia/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar incidencia');
   }
 }

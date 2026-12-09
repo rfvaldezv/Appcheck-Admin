@@ -18,6 +18,7 @@ class _AusenciasScreenState extends State<AusenciasScreen> {
   Map<String, dynamic>? _datos;
   bool _cargando = false;
   String? _error;
+  String _filtroTipo = 'Todas';
 
   Future<void> _cargarReporte({
     required DateTime fechaInicio, required DateTime fechaFin,
@@ -35,20 +36,33 @@ class _AusenciasScreenState extends State<AusenciasScreen> {
     }
   }
 
+  List<dynamic> _detalleFiltrado() {
+    if (_datos == null) return [];
+    final detalle = _datos!['detalle'] as List;
+    if (_filtroTipo == 'Todas') return detalle;
+    return detalle.where((d) {
+      final tipo = (d['tipoAusencia'] ?? '').toString();
+      if (_filtroTipo == 'Vacaciones') return tipo == 'Vacaciones';
+      if (_filtroTipo == 'Justificadas') return tipo == 'Falta Justificada';
+      if (_filtroTipo == 'Injustificadas') return tipo == 'Falta Injustificada';
+      return true;
+    }).toList();
+  }
+
   Future<void> _exportarExcel() async {
     if (_datos == null) return;
-    final detalle = _datos!['detalle'] as List;
+    final detalle = _detalleFiltrado();
     final resumen = _datos!['resumen'] as Map;
     final buffer = StringBuffer();
     buffer.writeln('<html><head><meta charset="UTF-8"></head><body>');
     buffer.writeln('<h2>Reporte de Ausencias - ${_datos!['fechaInicio']} al ${_datos!['fechaFin']}</h2>');
-    buffer.writeln('<table border="1"><tr><th>Fecha</th><th>Empleado</th><th>Número</th><th>Turno</th><th>Entrada Turno</th></tr>');
+    buffer.writeln('<p><b>Total:</b> ${resumen['totalAusencias']} | <b>Justificadas:</b> ${resumen['justificadas'] ?? 0} | <b>Injustificadas:</b> ${resumen['injustificadas'] ?? 0}</p>');
+    buffer.writeln('<table border="1"><tr><th>Fecha</th><th>Empleado</th><th>Número</th><th>Turno</th><th>Entrada Turno</th><th>Tipo</th><th>Detalle</th></tr>');
     for (var d in detalle) {
-      buffer.writeln('<tr><td>${d['fecha']}</td><td>${d['nombreCompleto']}</td><td>${d['numeroEmpleado']}</td><td>${d['turnoNombre']}</td><td>${d['horaEntradaTurno']}</td></tr>');
+      buffer.writeln('<tr><td>${d['fecha']}</td><td>${d['nombreCompleto']}</td><td>${d['numeroEmpleado']}</td><td>${d['turnoNombre']}</td><td>${d['horaEntradaTurno']}</td><td>${d['tipoAusencia'] ?? '-'}</td><td>${d['detalle'] ?? '-'}</td></tr>');
     }
-    buffer.writeln('</table>');
-    buffer.writeln('<p><b>Total Ausencias:</b> ${resumen['totalAusencias']}</p></body></html>');
-    
+    buffer.writeln('</table></body></html>');
+
     final bytes = Uint8List.fromList(utf8.encode(buffer.toString()));
     await FileSaver.instance.saveFile(name: 'Ausencias_${_datos!['fechaInicio']}', bytes: bytes, fileExtension: 'xls', mimeType: MimeType.microsoftExcel);
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Excel descargado')));
@@ -56,7 +70,7 @@ class _AusenciasScreenState extends State<AusenciasScreen> {
 
   Future<void> _exportarPDF() async {
     if (_datos == null) return;
-    final detalle = _datos!['detalle'] as List;
+    final detalle = _detalleFiltrado();
     final resumen = _datos!['resumen'] as Map;
     final logo = await rootBundle.load('assets/logo.png');
     final logoImage = pw.MemoryImage(logo.buffer.asUint8List());
@@ -105,19 +119,25 @@ class _AusenciasScreenState extends State<AusenciasScreen> {
           pw.Text('Resumen Ejecutivo', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 10),
           pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceAround, children: [
-            _pdfKpi('Total Ausencias', resumen['totalAusencias'].toString()),
+            _pdfKpi('Total', (resumen['totalAusencias'] ?? 0).toString()),
+            _pdfKpi('Justificadas', (resumen['justificadas'] ?? 0).toString()),
+            _pdfKpi('Injustificadas', (resumen['injustificadas'] ?? 0).toString()),
           ]),
           pw.SizedBox(height: 20),
           pw.Text('Detalle de Ausencias', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 10),
           pw.TableHelper.fromTextArray(
-            headers: ['Fecha', 'Empleado', 'Número', 'Turno', 'Entrada Turno'],
-            data: detalle.map((d) => [d['fecha'], d['nombreCompleto'], d['numeroEmpleado'], d['turnoNombre'], d['horaEntradaTurno']]).toList(),
+            headers: ['Fecha', 'Empleado', 'Número', 'Turno', 'Entrada', 'Tipo', 'Detalle'],
+            data: detalle.map((d) => [
+              d['fecha'], d['nombreCompleto'], d['numeroEmpleado'],
+              d['turnoNombre'], d['horaEntradaTurno'],
+              d['tipoAusencia'] ?? '-', d['detalle'] ?? '-'
+            ]).toList(),
             cellAlignment: pw.Alignment.centerLeft,
-            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white, fontSize: 10),
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white, fontSize: 9),
             headerDecoration: const pw.BoxDecoration(color: PdfColors.teal),
             oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
-            cellStyle: const pw.TextStyle(fontSize: 9),
+            cellStyle: const pw.TextStyle(fontSize: 8),
             border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
           ),
         ],
@@ -128,8 +148,27 @@ class _AusenciasScreenState extends State<AusenciasScreen> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PDF descargado')));
   }
 
+  Color _colorPorTipo(String? tipo) {
+    switch (tipo) {
+      case 'Vacaciones': return Colors.blue;
+      case 'Falta Justificada': return Colors.orange;
+      case 'Falta Injustificada': return Colors.red;
+      default: return Colors.grey;
+    }
+  }
+
+  IconData _iconoPorTipo(String? tipo) {
+    switch (tipo) {
+      case 'Vacaciones': return Icons.beach_access;
+      case 'Falta Justificada': return Icons.verified;
+      case 'Falta Injustificada': return Icons.person_off;
+      default: return Icons.help_outline;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final detalleFiltrado = _detalleFiltrado();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reporte de Ausencias'), backgroundColor: const Color(0xFF0F766E),
@@ -146,17 +185,46 @@ class _AusenciasScreenState extends State<AusenciasScreen> {
           else if (_error != null) Center(child: Text('Error: $_error', style: const TextStyle(color: Colors.red)))
           else if (_datos != null) ...[
             Row(children: [
-              _kpiCard('Total Ausencias', _datos!['resumen']['totalAusencias'].toString(), Colors.red),
+              _kpiCard('Total', (_datos!['resumen']['totalAusencias'] ?? 0).toString(), Colors.blueGrey),
+              const SizedBox(width: 12),
+              _kpiCard('Justificadas', (_datos!['resumen']['justificadas'] ?? 0).toString(), Colors.orange),
+              const SizedBox(width: 12),
+              _kpiCard('Injustificadas', (_datos!['resumen']['injustificadas'] ?? 0).toString(), Colors.red),
             ]),
             const SizedBox(height: 24),
+            // Filtro por tipo
+            Row(children: [
+              const Text('Filtrar:', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(width: 12),
+              DropdownButton<String>(
+                value: _filtroTipo,
+                items: const [
+                  DropdownMenuItem(value: 'Todas', child: Text('Todas')),
+                  DropdownMenuItem(value: 'Vacaciones', child: Text('Vacaciones')),
+                  DropdownMenuItem(value: 'Justificadas', child: Text('Faltas Justificadas')),
+                  DropdownMenuItem(value: 'Injustificadas', child: Text('Faltas Injustificadas')),
+                ],
+                onChanged: (v) => setState(() => _filtroTipo = v ?? 'Todas'),
+              ),
+              const Spacer(),
+              Text('Mostrando: ${detalleFiltrado.length} registros', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            ]),
+            const SizedBox(height: 12),
             Expanded(child: Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)]),
-              child: (_datos!['detalle'] as List).isEmpty ? const Center(child: Text('No hay ausencias en el período seleccionado.'))
-              : ListView.separated(itemCount: (_datos!['detalle'] as List).length, separatorBuilder: (_, _) => const Divider(height: 1), itemBuilder: (context, index) {
-                final d = _datos!['detalle'][index];
+              child: detalleFiltrado.isEmpty ? const Center(child: Text('No hay ausencias en el período seleccionado.'))
+              : ListView.separated(itemCount: detalleFiltrado.length, separatorBuilder: (_, _) => const Divider(height: 1), itemBuilder: (context, index) {
+                final d = detalleFiltrado[index];
+                final tipo = d['tipoAusencia'] as String?;
+                final color = _colorPorTipo(tipo);
                 return ListTile(
-                  leading: const CircleAvatar(backgroundColor: Color(0xFFFFEBEE), child: Icon(Icons.person_off, color: Colors.red)),
+                  leading: CircleAvatar(backgroundColor: color.withValues(alpha: 0.15), child: Icon(_iconoPorTipo(tipo), color: color)),
                   title: Text('${d['fecha']} - ${d['nombreCompleto']} (${d['numeroEmpleado']})'),
-                  subtitle: Text('Turno: ${d['turnoNombre']} | Entrada esperada: ${d['horaEntradaTurno']}'),
+                  subtitle: Text('Turno: ${d['turnoNombre']} | Entrada esperada: ${d['horaEntradaTurno']}${d['detalle'] != null ? '\n${d['detalle']}' : ''}'),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+                    child: Text(tipo ?? '-', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
+                  ),
                 );
               }),
             )),

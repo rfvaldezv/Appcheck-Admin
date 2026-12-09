@@ -50,6 +50,30 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
     }
   }
 
+  Color _colorPorEstatus(String? estatus) {
+    switch (estatus) {
+      case 'Puntual': return Colors.green;
+      case 'Retardo': return Colors.orange;
+      case 'Falta': return Colors.red;
+      case 'Falta Justificada': return Colors.purple;
+      case 'Vacaciones': return Colors.blue;
+      case 'Día Descanso': return Colors.grey;
+      default: return Colors.grey;
+    }
+  }
+
+  IconData _iconoPorEstatus(String? estatus) {
+    switch (estatus) {
+      case 'Puntual': return Icons.check_circle;
+      case 'Retardo': return Icons.schedule;
+      case 'Falta': return Icons.person_off;
+      case 'Falta Justificada': return Icons.verified;
+      case 'Vacaciones': return Icons.beach_access;
+      case 'Día Descanso': return Icons.hotel;
+      default: return Icons.person;
+    }
+  }
+
   Future<void> _exportarExcel() async {
     if (_datos == null) return;
     final detalle = _datos!['detalle'] as List;
@@ -60,7 +84,7 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
     buffer.writeln('<h2>Reporte de Asistencia - ${_datos!['fechaInicio']} al ${_datos!['fechaFin']}</h2>');
     buffer.writeln('<table border="1">');
     buffer.writeln('<tr><th>Fecha</th><th>Empleado</th><th>Número</th><th>Turno</th><th>Entrada Turno</th><th>Entrada Real</th><th>Estatus</th><th>Retardo (min)</th></tr>');
-    
+
     for (var d in detalle) {
       buffer.writeln('<tr>');
       buffer.writeln('<td>${d['fecha']}</td>');
@@ -74,12 +98,12 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
       buffer.writeln('</tr>');
     }
     buffer.writeln('</table>');
-    buffer.writeln('<p><b>Resumen:</b> Total: ${resumen['totalRegistros']} | Puntuales: ${resumen['puntuales']} | Retardos: ${resumen['retardos']} | Faltas: ${resumen['faltas']}</p>');
+    buffer.writeln('<p><b>Resumen:</b> Total: ${resumen['totalRegistros']} | Puntuales: ${resumen['puntuales']} | Retardos: ${resumen['retardos']} | Faltas: ${resumen['faltas']} | Faltas Justificadas: ${resumen['faltasJustificadas'] ?? 0} | Vacaciones: ${resumen['vacaciones'] ?? 0}</p>');
     buffer.writeln('</body></html>');
 
     final nombreArchivo = 'Asistencia_${_datos!['fechaInicio']}_${_datos!['fechaFin']}';
     final bytes = Uint8List.fromList(utf8.encode(buffer.toString()));
-    
+
     await FileSaver.instance.saveFile(
       name: nombreArchivo,
       bytes: bytes,
@@ -97,16 +121,14 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
     final detalle = _datos!['detalle'] as List;
     final resumen = _datos!['resumen'] as Map;
 
-    // 1. Cargar logo y preparar fecha
     final logo = await rootBundle.load('assets/logo.png');
     final logoImage = pw.MemoryImage(logo.buffer.asUint8List());
     final fechaGeneracion = DateTime.now();
     final horaGeneracion = '${fechaGeneracion.day}/${fechaGeneracion.month}/${fechaGeneracion.year} '
         '${fechaGeneracion.hour.toString().padLeft(2, '0')}:${fechaGeneracion.minute.toString().padLeft(2, '0')}';
 
-    // 2. Crear documento
     final pdf = pw.Document();
-    
+
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
@@ -163,13 +185,16 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
         build: (pw.Context context) => [
           pw.Text('Resumen Ejecutivo', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 10),
-          pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
+          pw.Wrap(
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              _pdfKpi('Total Registros', resumen['totalRegistros'].toString()),
+              _pdfKpi('Total', resumen['totalRegistros'].toString()),
               _pdfKpi('Puntuales', resumen['puntuales'].toString()),
               _pdfKpi('Retardos', resumen['retardos'].toString()),
               _pdfKpi('Faltas', resumen['faltas'].toString()),
+              _pdfKpi('F. Justificadas', (resumen['faltasJustificadas'] ?? 0).toString()),
+              _pdfKpi('Vacaciones', (resumen['vacaciones'] ?? 0).toString()),
             ],
           ),
           pw.SizedBox(height: 20),
@@ -198,10 +223,9 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
       ),
     );
 
-    // 3. Guardar el archivo
     final bytes = await pdf.save();
     final nombreArchivo = 'Asistencia_${_datos!['fechaInicio']}_${_datos!['fechaFin']}';
-    
+
     await FileSaver.instance.saveFile(
       name: nombreArchivo,
       bytes: Uint8List.fromList(bytes),
@@ -238,7 +262,6 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 👇 NUEVO WIDGET DE FILTROS REUTILIZABLE 👇
             ReportesFiltros(
               fechaInicio: DateTime.now().subtract(const Duration(days: 7)),
               fechaFin: DateTime.now(),
@@ -260,21 +283,29 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
             ),
             const SizedBox(height: 24),
 
-            // --- RESULTADOS ---
             if (_cargando)
               const Center(child: CircularProgressIndicator())
             else if (_error != null)
               Center(child: Text('Error: $_error', style: const TextStyle(color: Colors.red)))
             else if (_datos != null) ...[
+              // KPIs principales
               Row(
                 children: [
-                  _kpiCard('Total Registros', _datos!['resumen']['totalRegistros'].toString(), Colors.blue),
-                  const SizedBox(width: 12),
+                  _kpiCard('Total', _datos!['resumen']['totalRegistros'].toString(), Colors.blue),
+                  const SizedBox(width: 8),
                   _kpiCard('Puntuales', _datos!['resumen']['puntuales'].toString(), Colors.green),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   _kpiCard('Retardos', _datos!['resumen']['retardos'].toString(), Colors.orange),
-                  const SizedBox(width: 12),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
                   _kpiCard('Faltas', _datos!['resumen']['faltas'].toString(), Colors.red),
+                  const SizedBox(width: 8),
+                  _kpiCard('F. Justificadas', (_datos!['resumen']['faltasJustificadas'] ?? 0).toString(), Colors.purple),
+                  const SizedBox(width: 8),
+                  _kpiCard('Vacaciones', (_datos!['resumen']['vacaciones'] ?? 0).toString(), Colors.blue.shade700),
                 ],
               ),
               const SizedBox(height: 24),
@@ -296,19 +327,22 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
                             final d = _datos!['detalle'][index];
                             final estatus = d['estatus'] as String;
                             final fueraDeRango = d['fueraDeRango'] == true;
-                            Color estatusColor = estatus == 'Puntual' ? Colors.green : estatus == 'Retardo' ? Colors.orange : Colors.red;
-                            
+                            final estatusColor = _colorPorEstatus(estatus);
+                            final estatusIcono = _iconoPorEstatus(estatus);
+
                             return ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: estatusColor.withValues(alpha: 0.1),
-                                child: Icon(Icons.person, color: estatusColor),
+                                child: Icon(estatusIcono, color: estatusColor),
                               ),
                               title: Text('${d['fecha']} - ${d['nombreCompleto']} (${d['numeroEmpleado']})'),
-                              subtitle: Text('Turno: ${d['turnoNombre']} | Entrada: ${d['horaEntradaTurno'] ?? '-'} | Real: ${d['horaEntradaReal'] ?? '-'}${d['minutosRetardo'] > 0 ? ' | ${d['minutosRetardo']} min tarde' : ''}'),
+                              subtitle: Text(
+                                'Turno: ${d['turnoNombre']} | Entrada: ${d['horaEntradaTurno'] ?? '-'} | Real: ${d['horaEntradaReal'] ?? '-'}'
+                                '${d['minutosRetardo'] > 0 ? ' | ${d['minutosRetardo']} min tarde' : ''}',
+                              ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  // 👇 CHIP DE FUERA DE SUCURSAL (solo warning) 👇
                                   if (fueraDeRango)
                                     Container(
                                       margin: const EdgeInsets.only(right: 8),
@@ -322,7 +356,6 @@ class _AsistenciaDiariaScreenState extends State<AsistenciaDiariaScreen> {
                                         style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                                       ),
                                     ),
-                                  // 👆 FIN DEL CHIP 👆
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                                     decoration: BoxDecoration(
