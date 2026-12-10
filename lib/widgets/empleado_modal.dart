@@ -237,7 +237,7 @@ Future<void> mostrarModalEditarEmpleado(BuildContext context, Map<String, dynami
   }
 
   String? sucursalSeleccionada = empleado['sucursalId'] as String?;
-  String? turnoSeleccionado = null;
+  String? turnoSeleccionado = empleado['turnoId'] as String?;
   String? areaSeleccionada = empleado['areaId'] as String?;
   String? puestoSeleccionado = empleado['puestoId'] as String?;
   String? sexoSeleccionado = empleado['sexoId'] as String?;

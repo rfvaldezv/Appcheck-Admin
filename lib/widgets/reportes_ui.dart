@@ -25,6 +25,7 @@ Widget buildReportesUI({
   required Map<String, dynamic>? reporteActual,
   required VoidCallback onExportarCSV,
   required VoidCallback onExportarExcel,
+  required VoidCallback onExportarPDF,
   required Function(Map<String, dynamic>) onEditarChecada,
   required Function(Map<String, dynamic>) onEliminarChecada,
   required String Function(DateTime) formatearFechaSimple,
@@ -244,6 +245,13 @@ Widget buildReportesUI({
                                   icon: const Icon(Icons.table_chart),
                                   tooltip: 'Exportar a Excel',
                                 ),
+                                // 👇 BOTÓN PDF NUEVO 👇
+                                IconButton(
+                                  onPressed: onExportarPDF,
+                                  icon: const Icon(Icons.picture_as_pdf, color: Colors.red),
+                                  tooltip: 'Exportar a PDF',
+                                ),
+                                // 👆 FIN BOTÓN PDF 👆
                               ],
                             ),
                           ],

@@ -15,10 +15,15 @@ import 'asistencia_diaria_screen.dart';
 import 'horas_extra_screen.dart';
 import 'retardos_screen.dart';
 import 'ausencias_screen.dart';
+import 'simulador_checadas_screen.dart';
 import '../widgets/empleado_modal.dart';
 import '../widgets/kiosko_modal.dart';
 import '../widgets/reportes_ui.dart';
 import '../widgets/empleados_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:file_saver/file_saver.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 class DashboardScreen extends StatefulWidget {
   final Map<String, dynamic> usuario;
@@ -347,6 +352,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // 👆 FIN DE CATÁLOGOS 👆
 
             _menuItem(2, Icons.people, 'Empleados'),
+	    ListTile(
+	      leading: const Icon(Icons.science, color: Colors.white70),
+	      title: const Text('Simulador de Checadas', style: TextStyle(color: Colors.white)),
+	      onTap: () {
+	        Navigator.pop(context); // Solo en el Drawer móvil; en el Sidebar NO va
+	        Navigator.push(
+	          context,
+	          MaterialPageRoute(builder: (context) => const SimuladorChecadasScreen()),
+	        );
+	      },
+	    ),
             
             // 👇 REPORTES 👇
             _menuItem(3, Icons.file_download, 'Reportes STPS'),
@@ -503,6 +519,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           // 👆 FIN DE CATÁLOGOS 👆
 
           _menuItem(2, Icons.people, 'Empleados'),
+	  ListTile(
+	    leading: const Icon(Icons.science, color: Colors.white70),
+	    title: const Text('Simulador de Checadas', style: TextStyle(color: Colors.white)),
+	    onTap: () {
+	      Navigator.push(
+	        context,
+	        MaterialPageRoute(builder: (context) => const SimuladorChecadasScreen()),
+	      );
+	    },
+	  ),
           _menuItem(3, Icons.file_download, 'Reportes STPS'),
           
           ListTile(
@@ -673,6 +699,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 	    reporteActual: _reporteActual,
 	    onExportarCSV: _exportarCSV,
 	    onExportarExcel: _exportarExcel,
+            onExportarPDF: _exportarPDF,
 	    onEditarChecada: _editarChecada,
 	    onEliminarChecada: _eliminarChecada,
 	    formatearFechaSimple: _formatearFechaSimple,
@@ -1396,6 +1423,111 @@ class _DashboardScreenState extends State<DashboardScreen> {
           backgroundColor: Colors.green.shade700,
         ),
       );
+    }
+  }
+
+  Future<void> _exportarPDF() async {
+    if (_reporteActual == null) return;
+
+    try {
+      final registros = _reporteActual!['registros'] as List? ?? [];
+
+      // Cargar logo (opcional)
+      pw.MemoryImage? logoImage;
+      try {
+        final logo = await rootBundle.load('assets/logo.png');
+        logoImage = pw.MemoryImage(logo.buffer.asUint8List());
+      } catch (_) {}
+
+      // Cargar fuentes
+      final fontData = await rootBundle.load('assets/fonts/Roboto-Regular.ttf');
+      final ttf = pw.Font.ttf(fontData);
+
+      final pdf = pw.Document(
+        theme: pw.ThemeData.withFont(
+          base: ttf,
+          bold: ttf,
+        ),
+      );
+
+      final fechaGen = DateTime.now();
+      final horaGen = '${fechaGen.day}/${fechaGen.month}/${fechaGen.year} ${fechaGen.hour.toString().padLeft(2, '0')}:${fechaGen.minute.toString().padLeft(2, '0')}';
+
+      pdf.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(32),
+          header: (pw.Context context) => pw.Column(
+            children: [
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Row(children: [
+                    if (logoImage != null) pw.Image(logoImage, height: 40),
+                    if (logoImage != null) pw.SizedBox(width: 10),
+                    pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                      pw.Text('AppCheck', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: PdfColors.teal)),
+                      pw.Text('Reporte STPS', style: pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
+                    ]),
+                  ]),
+                  pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+                    pw.Text('Generado el:', style: pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                    pw.Text(horaGen, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                  ]),
+                ],
+              ),
+              pw.Divider(color: PdfColors.teal, thickness: 2),
+              pw.SizedBox(height: 10),
+            ],
+          ),
+          footer: (pw.Context context) => pw.Column(
+            children: [
+              pw.Divider(color: PdfColors.grey300),
+              pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+                pw.Text('AppCheck - Control de Asistencia', style: pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
+                pw.Text('Página ${context.pageNumber} de ${context.pagesCount}', style: pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
+              ]),
+            ],
+          ),
+          build: (pw.Context context) => [
+            pw.Text('Total de registros: ${registros.length}', style: pw.TextStyle(fontSize: 12)),
+            pw.SizedBox(height: 20),
+            pw.TableHelper.fromTextArray(
+              headers: ['Fecha', 'Empleado', 'Número', 'Tipo', 'Método', 'Sucursal'],
+              data: registros.map((r) => [
+                r['timestampServidor'] != null ? r['timestampServidor'].toString().substring(0, 10) : '-',
+                r['empleado'] ?? '-',
+                r['numeroEmpleado'] ?? '-',
+                r['tipoChecada'] ?? '-',
+                r['metodoUsado'] ?? '-',
+                r['puntoLecturaId']?.toString() ?? '-',
+              ]).toList(),
+              cellAlignment: pw.Alignment.centerLeft,
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white, fontSize: 9),
+              headerDecoration: const pw.BoxDecoration(color: PdfColors.teal),
+              oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+              cellStyle: const pw.TextStyle(fontSize: 8),
+              border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+            ),
+          ],
+        ),
+      );
+
+      final bytes = await pdf.save();
+      await FileSaver.instance.saveFile(
+        name: 'ReporteSTPS_${DateTime.now().toIso8601String().substring(0, 10)}',
+        bytes: Uint8List.fromList(bytes),
+        fileExtension: 'pdf',
+        mimeType: MimeType.pdf,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PDF descargado'), backgroundColor: Colors.green));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al generar PDF: $e'), backgroundColor: Colors.red));
+      }
     }
   }
 

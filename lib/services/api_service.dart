@@ -1014,4 +1014,36 @@ class ApiService {
     );
     if (response.statusCode != 200) throw Exception('Error al eliminar incidencia');
   }
+
+  // =====================================================
+  // GENERADOR DE CHECADAS (SIMULACIÓN)
+  // =====================================================
+  static Future<Map<String, dynamic>> generarChecadas({
+    required DateTime fechaInicio,
+    required DateTime fechaFin,
+    String? cuentaId,
+    String? sucursalId,
+    List<String>? empleadoIds,
+    bool generarRetardos = false,
+    bool generarFaltas = false,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/generador/generar-checadas'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'fechaInicio': fechaInicio.toIso8601String(),
+        'fechaFin': fechaFin.toIso8601String(),
+        if (cuentaId != null) 'cuentaId': cuentaId,
+        if (sucursalId != null) 'sucursalId': sucursalId,
+        if (empleadoIds != null && empleadoIds.isNotEmpty) 'empleadoIds': empleadoIds,
+        'generarRetardos': generarRetardos,
+        'generarFaltas': generarFaltas,
+      }),
+    );
+    if (response.statusCode == 200) {
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    }
+    final error = jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception(error['mensaje'] ?? 'Error al generar checadas');
+  }
 }
