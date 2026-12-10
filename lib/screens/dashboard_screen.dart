@@ -1489,27 +1489,67 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ]),
             ],
           ),
-          build: (pw.Context context) => [
-            pw.Text('Total de registros: ${registros.length}', style: pw.TextStyle(fontSize: 12)),
-            pw.SizedBox(height: 20),
-            pw.TableHelper.fromTextArray(
-              headers: ['Fecha', 'Empleado', 'Número', 'Tipo', 'Método', 'Sucursal'],
-              data: registros.map((r) => [
-                r['timestampServidor'] != null ? r['timestampServidor'].toString().substring(0, 10) : '-',
-                r['empleado'] ?? '-',
-                r['numeroEmpleado'] ?? '-',
-                r['tipoChecada'] ?? '-',
-                r['metodoUsado'] ?? '-',
-                r['puntoLecturaId']?.toString() ?? '-',
-              ]).toList(),
-              cellAlignment: pw.Alignment.centerLeft,
-              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white, fontSize: 9),
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.teal),
-              oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
-              cellStyle: const pw.TextStyle(fontSize: 8),
-              border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
-            ),
-          ],
+          build: (pw.Context context) {
+            // 1. Agrupar los registros por Empresa y Sucursal
+            final Map<String, Map<String, List<dynamic>>> agrupado = {};
+            for (var r in registros) {
+              final empresa = r['empresa'] ?? 'Sin Empresa';
+              final sucursal = r['sucursal'] ?? 'Sin Sucursal';
+              
+              agrupado.putIfAbsent(empresa, () => {});
+              agrupado[empresa]!.putIfAbsent(sucursal, () => []);
+              agrupado[empresa]![sucursal]!.add(r);
+            }
+
+            // 2. Construir la lista de widgets para el PDF
+            final List<pw.Widget> contenido = [];
+            
+            agrupado.forEach((empresa, sucursales) {
+              contenido.add(
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 10),
+                  child: pw.Text('EMPRESA: $empresa', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.teal)),
+                )
+              );
+
+              sucursales.forEach((sucursal, listaRegistros) {
+                contenido.add(
+                  pw.Container(
+                    padding: const pw.EdgeInsets.only(left: 15, top: 5, bottom: 5),
+                    child: pw.Text('Sucursal: $sucursal', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+                  )
+                );
+
+                contenido.add(
+                  pw.TableHelper.fromTextArray(
+                    headers: ['Fecha', 'Empleado', 'Número', 'Tipo', 'Método'],
+                    data: listaRegistros.map((r) => [
+                      r['timestampServidor'] != null ? r['timestampServidor'].toString().substring(0, 10) : '-',
+                      r['empleado'] ?? '-',
+                      r['numeroEmpleado'] ?? '-',
+                      r['tipoChecada'] ?? '-',
+                      r['metodoUsado'] ?? '-',
+                    ]).toList(),
+                    cellAlignment: pw.Alignment.centerLeft,
+                    headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white, fontSize: 9),
+                    headerDecoration: const pw.BoxDecoration(color: PdfColors.teal),
+                    oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+                    cellStyle: const pw.TextStyle(fontSize: 8),
+                    border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+                  )
+                );
+                contenido.add(pw.SizedBox(height: 15)); // Espacio entre sucursales
+              });
+            });
+
+            return [
+              pw.Text('Reporte de Jornada (STPS)', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+              pw.SizedBox(height: 10),
+              pw.Text('Total de registros: ${registros.length}', style: pw.TextStyle(fontSize: 12)),
+              pw.SizedBox(height: 20),
+              ...contenido, // Agregar todo el contenido agrupado
+            ];
+          },
         ),
       );
 
