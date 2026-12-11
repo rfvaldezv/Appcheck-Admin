@@ -42,6 +42,10 @@ class _CatalogoSucursalesScreenState extends State<CatalogoSucursalesScreen> {
       appBar: AppBar(
         title: const Text('Catálogo de Sucursales'),
         backgroundColor: const Color(0xFF0F766E),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -75,6 +79,7 @@ class _CatalogoSucursalesScreenState extends State<CatalogoSucursalesScreen> {
                           itemCount: _sucursales.length,
                           itemBuilder: (context, index) {
                             final s = _sucursales[index];
+                            final usaFiscales = s['usaDatosFiscalesDeEmpresa'] ?? true;
                             return Card(
                               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               elevation: 2,
@@ -87,7 +92,14 @@ class _CatalogoSucursalesScreenState extends State<CatalogoSucursalesScreen> {
                                   s['nombre'] ?? 'Sin nombre',
                                   style: const TextStyle(fontWeight: FontWeight.bold),
                                 ),
-                                subtitle: Text(s['direccion'] ?? 'Sin dirección registrada'),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(s['direccion'] ?? 'Sin dirección registrada'),
+                                    if (!usaFiscales && s['rfc'] != null)
+                                      Text('RFC: ${s['rfc']}', style: const TextStyle(fontSize: 12, color: Colors.blueGrey)),
+                                  ],
+                                ),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -119,6 +131,16 @@ class _CatalogoSucursalesScreenState extends State<CatalogoSucursalesScreen> {
     final latCtrl = TextEditingController(text: sucursal?['latitud']?.toString());
     final lngCtrl = TextEditingController(text: sucursal?['longitud']?.toString());
     final radioCtrl = TextEditingController(text: sucursal?['radioMetros']?.toString() ?? '100');
+    
+    // 👇 NUEVOS CONTROLES FISCALES 👇
+    final rfcCtrl = TextEditingController(text: sucursal?['rfc']);
+    final razonSocialCtrl = TextEditingController(text: sucursal?['razonSocial']);
+    final regimenCtrl = TextEditingController(text: sucursal?['regimenFiscal']);
+    final cpFiscalCtrl = TextEditingController(text: sucursal?['codigoPostalFiscal']);
+    final dirFiscalCtrl = TextEditingController(text: sucursal?['direccionFiscal']);
+    final correoFacturacionCtrl = TextEditingController(text: sucursal?['correoFacturacion']);
+    
+    bool usaDatosFiscales = sucursal?['usaDatosFiscalesDeEmpresa'] ?? true;
     final esEdicion = sucursal != null;
 
     // Cargar empresas
@@ -138,36 +160,62 @@ class _CatalogoSucursalesScreenState extends State<CatalogoSucursalesScreen> {
         builder: (context, setStateDialog) {
           return AlertDialog(
             title: Text(esEdicion ? 'Editar Sucursal' : 'Nueva Sucursal'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // 👇 DROPDOWN DE EMPRESA 👇
-                  DropdownButtonFormField<String>(
-                    initialValue: cuentaSeleccionada,
-                    decoration: const InputDecoration(labelText: 'Empresa', border: OutlineInputBorder()),
-                    items: empresas.map((e) => DropdownMenuItem(
-                      value: e['cuentaId'] as String,
-                      child: Text(e['nombreComercial'] ?? 'Sin nombre'),
-                    )).toList(),
-                    onChanged: (value) => setStateDialog(() => cuentaSeleccionada = value),
-                  ),
-                  const SizedBox(height: 12),
-                  // 👆 FIN DEL DROPDOWN 👆
-                  TextField(controller: nombreCtrl, decoration: const InputDecoration(labelText: 'Nombre', border: OutlineInputBorder())),
-                  const SizedBox(height: 12),
-                  TextField(controller: dirCtrl, decoration: const InputDecoration(labelText: 'Dirección', border: OutlineInputBorder())),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(child: TextField(controller: latCtrl, decoration: const InputDecoration(labelText: 'Latitud', border: OutlineInputBorder()), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                      const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: lngCtrl, decoration: const InputDecoration(labelText: 'Longitud', border: OutlineInputBorder()), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: cuentaSeleccionada,
+                      decoration: const InputDecoration(labelText: 'Empresa', border: OutlineInputBorder()),
+                      items: empresas.map((e) => DropdownMenuItem(
+                        value: e['cuentaId'] as String,
+                        child: Text(e['nombreComercial'] ?? 'Sin nombre'),
+                      )).toList(),
+                      onChanged: (value) => setStateDialog(() => cuentaSeleccionada = value),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(controller: nombreCtrl, decoration: const InputDecoration(labelText: 'Nombre', border: OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: dirCtrl, decoration: const InputDecoration(labelText: 'Dirección', border: OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: TextField(controller: latCtrl, decoration: const InputDecoration(labelText: 'Latitud', border: OutlineInputBorder()), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                        const SizedBox(width: 8),
+                        Expanded(child: TextField(controller: lngCtrl, decoration: const InputDecoration(labelText: 'Longitud', border: OutlineInputBorder()), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(controller: radioCtrl, decoration: const InputDecoration(labelText: 'Radio (metros)', border: OutlineInputBorder()), keyboardType: TextInputType.number),
+                    
+                    // 👇 SECCIÓN FISCAL 👇
+                    const Divider(height: 30),
+                    const Text('Datos Fiscales', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Usar datos fiscales de la empresa matriz'),
+                      value: usaDatosFiscales,
+                      onChanged: (v) => setStateDialog(() => usaDatosFiscales = v),
+                    ),
+                    if (!usaDatosFiscales) ...[
+                      TextField(controller: rfcCtrl, decoration: const InputDecoration(labelText: 'RFC', border: OutlineInputBorder())),
+                      const SizedBox(height: 12),
+                      TextField(controller: razonSocialCtrl, decoration: const InputDecoration(labelText: 'Razón Social', border: OutlineInputBorder())),
+                      const SizedBox(height: 12),
+                      TextField(controller: regimenCtrl, decoration: const InputDecoration(labelText: 'Régimen Fiscal', border: OutlineInputBorder())),
+                      const SizedBox(height: 12),
+                      TextField(controller: cpFiscalCtrl, decoration: const InputDecoration(labelText: 'C.P. Fiscal', border: OutlineInputBorder())),
+                      const SizedBox(height: 12),
+                      TextField(controller: dirFiscalCtrl, decoration: const InputDecoration(labelText: 'Dirección Fiscal', border: OutlineInputBorder())),
+                      const SizedBox(height: 12),
+                      TextField(controller: correoFacturacionCtrl, decoration: const InputDecoration(labelText: 'Correo de Facturación', border: OutlineInputBorder())),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(controller: radioCtrl, decoration: const InputDecoration(labelText: 'Radio (metros)', border: OutlineInputBorder()), keyboardType: TextInputType.number),
-                ],
+                    // 👆 FIN SECCIÓN FISCAL 👆
+                  ],
+                ),
               ),
             ),
             actions: [
@@ -180,13 +228,6 @@ class _CatalogoSucursalesScreenState extends State<CatalogoSucursalesScreen> {
                     return;
                   }
                   try {
-                    // 👇 DEBUG: Ver qué se está enviando
-                    print('🔍 DEBUG: Editando sucursal: ${sucursal?['nombre']}');
-                    print('🔍 DEBUG: CuentaId de la sucursal: ${sucursal?['cuentaId']}');
-                    print('🔍 DEBUG: Cuenta seleccionada: $cuentaSeleccionada');
-                    print('🔍 DEBUG: Enviando cuentaId: $cuentaSeleccionada');
-                    print('🔍 DEBUG: ID de la sucursal: ${sucursal?['sucursalId']}');
-                    // 👆 FIN DEL DEBUG
                     if (esEdicion) {
                       await ApiService.editarSucursal(
                         id: sucursal['sucursalId'],
@@ -195,7 +236,15 @@ class _CatalogoSucursalesScreenState extends State<CatalogoSucursalesScreen> {
                         latitud: double.tryParse(latCtrl.text),
                         longitud: double.tryParse(lngCtrl.text),
                         radioMetros: int.tryParse(radioCtrl.text) ?? 100,
-                        cuentaId: cuentaSeleccionada, // 👈 NUEVO
+                        cuentaId: cuentaSeleccionada,
+                        // 👇 NUEVOS CAMPOS 👇
+                        usaDatosFiscalesDeEmpresa: usaDatosFiscales,
+                        rfc: rfcCtrl.text.trim().isEmpty ? null : rfcCtrl.text.trim(),
+                        razonSocial: razonSocialCtrl.text.trim().isEmpty ? null : razonSocialCtrl.text.trim(),
+                        regimenFiscal: regimenCtrl.text.trim().isEmpty ? null : regimenCtrl.text.trim(),
+                        codigoPostalFiscal: cpFiscalCtrl.text.trim().isEmpty ? null : cpFiscalCtrl.text.trim(),
+                        direccionFiscal: dirFiscalCtrl.text.trim().isEmpty ? null : dirFiscalCtrl.text.trim(),
+                        correoFacturacion: correoFacturacionCtrl.text.trim().isEmpty ? null : correoFacturacionCtrl.text.trim(),
                       );
                     } else {
                       await ApiService.crearSucursal(
@@ -204,7 +253,15 @@ class _CatalogoSucursalesScreenState extends State<CatalogoSucursalesScreen> {
                         latitud: double.tryParse(latCtrl.text),
                         longitud: double.tryParse(lngCtrl.text),
                         radioMetros: int.tryParse(radioCtrl.text) ?? 100,
-                        cuentaId: cuentaSeleccionada, // 👈 NUEVO
+                        cuentaId: cuentaSeleccionada,
+                        // 👇 NUEVOS CAMPOS 👇
+                        usaDatosFiscalesDeEmpresa: usaDatosFiscales,
+                        rfc: rfcCtrl.text.trim().isEmpty ? null : rfcCtrl.text.trim(),
+                        razonSocial: razonSocialCtrl.text.trim().isEmpty ? null : razonSocialCtrl.text.trim(),
+                        regimenFiscal: regimenCtrl.text.trim().isEmpty ? null : regimenCtrl.text.trim(),
+                        codigoPostalFiscal: cpFiscalCtrl.text.trim().isEmpty ? null : cpFiscalCtrl.text.trim(),
+                        direccionFiscal: dirFiscalCtrl.text.trim().isEmpty ? null : dirFiscalCtrl.text.trim(),
+                        correoFacturacion: correoFacturacionCtrl.text.trim().isEmpty ? null : correoFacturacionCtrl.text.trim(),
                       );
                     }
                     if (context.mounted) Navigator.pop(context);

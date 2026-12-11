@@ -114,7 +114,12 @@ class _SimuladorChecadasScreenState extends State<SimuladorChecadasScreen> {
         setState(() {
           _cargando = false;
           _error = true;
-          _resultado = '❌ Error: $e';
+          // Si el backend devuelve error 403 (no contratado), mostramos mensaje amigable
+          if (e.toString().contains('No tienes acceso') || e.toString().contains('403')) {
+            _resultado = '🚫 Módulo no contratado.\n\nContacta a ventas para adquirir el Simulador de Checadas.';
+          } else {
+            _resultado = '❌ Error: $e';
+          }
         });
       }
     }

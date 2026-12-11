@@ -16,6 +16,8 @@ import 'horas_extra_screen.dart';
 import 'retardos_screen.dart';
 import 'ausencias_screen.dart';
 import 'simulador_checadas_screen.dart';
+import 'usuarios_screen.dart';
+import 'finanzas_screen.dart';
 import '../widgets/empleado_modal.dart';
 import '../widgets/kiosko_modal.dart';
 import '../widgets/reportes_ui.dart';
@@ -35,6 +37,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _seccionActual = 0;
+  bool _tieneSimulador = false;
   bool _cargando = true;
   String? _error;
 
@@ -87,6 +90,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _cargarDatos();
     _cargarFacturas();
     _cargarEmpresasYVendedores();
+    _cargarFeatures();
+  }
+
+  Future<void> _cargarFeatures() async {
+    try {
+      // Usa el mismo cuentaId que pusiste en el menú de Finanzas
+      final features = await ApiService.obtenerFeatures('D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03');
+      if (mounted) setState(() => _tieneSimulador = features['tieneSimulador'] ?? false);
+    } catch (_) {}
   }
 
   Future<void> _cargarEmpresasYVendedores() async {
@@ -183,6 +195,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void _mostrarModalKiosko() {
+    // Si tienes un modal de Kiosko, llámalo aquí.
+    // Por ahora, mostramos un mensaje temporal.
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Módulo de Kioskos: selecciona uno desde el Dashboard.')),
+    );
+  }
+
   void _cerrarSesion() {
     ApiService.setToken('');
     Navigator.pushReplacement(
@@ -260,169 +280,153 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            const DrawerHeader(
-              decoration: BoxDecoration(color: Color(0xFF0F766E)),
+            const SizedBox(height: 30),
+            Center(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.qr_code_scanner, size: 50, color: Colors.white),
-                  SizedBox(height: 8),
-                  Text(
+                  const Icon(Icons.qr_code_scanner, size: 60, color: Colors.white),
+                  const SizedBox(height: 12),
+                  const Text(
                     'AppCheck',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Admin Panel',
+                    style: TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 1.0),
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: 30),
+
+            // --- PRINCIPAL ---
             _menuItem(0, Icons.dashboard, 'Resumen'),
-            _menuItem(1, Icons.devices, 'Kioskos'),
-            
-            ListTile(
-              leading: const Icon(Icons.business, color: Colors.white70),
-              title: const Text('Empresas', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context); // Cierra el drawer
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const EmpresasScreen()),
-                );
-              },
-            ),
-            // 👇 CATÁLOGOS 👇
-            ListTile(
-              leading: const Icon(Icons.store, color: Colors.white70),
-              title: const Text('Sucursales', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const CatalogoSucursalesScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.schedule, color: Colors.white70),
-              title: const Text('Turnos', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const CatalogoTurnosScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.event_busy, color: Colors.white70),
-              title: const Text('Días Feriados', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const DiasFeriadosScreen()),
-                );
-              },
-            ),
-            // 👇 NUEVOS (Reordenados) 👇
-            ListTile(
-              leading: const Icon(Icons.beach_access, color: Colors.white70),
-              title: const Text('Vacaciones e Incidencias', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const VacacionesIncidenciasScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.category, color: Colors.white70),
-              title: const Text('Catálogos', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const CatalogosScreen()),
-                );
-              },
-            ),
-            // 👆 FIN DE CATÁLOGOS 👆
 
-            _menuItem(2, Icons.people, 'Empleados'),
-	    ListTile(
-	      leading: const Icon(Icons.science, color: Colors.white70),
-	      title: const Text('Simulador de Checadas', style: TextStyle(color: Colors.white)),
-	      onTap: () {
-	        Navigator.pop(context); // Solo en el Drawer móvil; en el Sidebar NO va
-	        Navigator.push(
-	          context,
-	          MaterialPageRoute(builder: (context) => const SimuladorChecadasScreen()),
-	        );
-	      },
-	    ),
-            
-            // 👇 REPORTES 👇
-            _menuItem(3, Icons.file_download, 'Reportes STPS'),
-            ListTile(
-              leading: const Icon(Icons.assessment, color: Colors.white70),
-              title: const Text('Asistencia Diaria', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const AsistenciaDiariaScreen()),
-                );
-              },
+            // --- CONFIGURACIÓN Y CATÁLOGOS ---
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                leading: const Icon(Icons.settings, color: Colors.white70),
+                title: const Text('Configuración', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                iconColor: Colors.white,
+                collapsedIconColor: Colors.white70,
+                children: [
+                  _buildSubMenu('Empresas Clientes', () => const EmpresasScreen()),
+                  _buildSubMenu('Sucursales', () => const CatalogoSucursalesScreen()),
+                  _buildSubMenu('Kioskos', null, onTap: () => _mostrarModalKiosko()),
+                  _buildSubMenu('Usuarios', () => const UsuariosScreen()),
+                  _buildSubMenu('Turnos', () => const CatalogoTurnosScreen()),
+                  _buildSubMenu('Días Feriados', () => const DiasFeriadosScreen()),
+                  _buildSubMenu('Vacaciones e Incidencias', () => const VacacionesIncidenciasScreen()),
+                ],
+              ),
             ),
-            ListTile(
-              leading: const Icon(Icons.timer, color: Colors.white70),
-              title: const Text('Horas Extra', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const HorasExtraScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.warning, color: Colors.white70),
-              title: const Text('Retardos', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const RetardosScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.person_off, color: Colors.white70),
-              title: const Text('Ausencias', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const AusenciasScreen()),
-                );
-              },
-            ),
-            // 👆 FIN DE REPORTES 👆
 
-            _menuItem(4, Icons.receipt_long, 'Mi Suscripción'),
-            _menuItem(5, Icons.fact_check, 'Facturas'),
+            // --- CAPITAL HUMANO ---
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                leading: const Icon(Icons.people, color: Colors.white70),
+                title: const Text('Capital Humano', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                iconColor: Colors.white,
+                collapsedIconColor: Colors.white70,
+                children: [
+                  _buildSubMenu('Empleados', null, onTap: () {
+                    Navigator.pop(context);
+                    setState(() => _seccionActual = 2);
+                  }),
+                  _buildSubMenu('Catálogos Generales', () {
+                    Navigator.pop(context);
+                    return const CatalogosScreen();
+                  }),
+                ],
+              ),
+            ),
+
+            // --- OPERACIÓN ---
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                leading: const Icon(Icons.build, color: Colors.white70),
+                title: const Text('Operación', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                iconColor: Colors.white,
+                collapsedIconColor: Colors.white70,
+                children: [
+                  if (_tieneSimulador)
+                    _buildSubMenu('Simulador de Checadas', () {
+                      Navigator.pop(context);
+                      return const SimuladorChecadasScreen();
+                    }),
+                ],
+              ),
+            ),
+
+            // --- REPORTES ---
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                leading: const Icon(Icons.file_download, color: Colors.white70),
+                title: const Text('Reportes', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                iconColor: Colors.white,
+                collapsedIconColor: Colors.white70,
+                children: [
+                  _buildSubMenu('Reportes STPS', null, onTap: () {
+                    Navigator.pop(context);
+                    setState(() => _seccionActual = 3);
+                  }),
+                  _buildSubMenu('Asistencia Diaria', () {
+                    Navigator.pop(context);
+                    return const AsistenciaDiariaScreen();
+                  }),
+                  _buildSubMenu('Horas Extra', () {
+                    Navigator.pop(context);
+                    return const HorasExtraScreen();
+                  }),
+                  _buildSubMenu('Retardos', () {
+                    Navigator.pop(context);
+                    return const RetardosScreen();
+                  }),
+                  _buildSubMenu('Ausencias', () {
+                    Navigator.pop(context);
+                    return const AusenciasScreen();
+                  }),
+                ],
+              ),
+            ),
+
+            // --- FINANZAS ---
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                leading: const Icon(Icons.account_balance_wallet, color: Colors.white70),
+                title: const Text('Finanzas', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                iconColor: Colors.white,
+                collapsedIconColor: Colors.white70,
+                children: [
+                  _buildSubMenu('Suscripciones', () {
+                    Navigator.pop(context);
+                    return const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03');
+                  }),
+                  _buildSubMenu('Catálogo de Conceptos', () {
+                    Navigator.pop(context);
+                    return const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03');
+                  }),
+                  _buildSubMenu('Pagos Recibidos', () {
+                    Navigator.pop(context);
+                    return const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03');
+                  }),
+                ],
+              ),
+            ),
+
             const Divider(color: Colors.white24),
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.white70),
-              title: const Text(
-                'Cerrar Sesión',
-                style: TextStyle(color: Colors.white70),
-              ),
+              title: const Text('Cerrar Sesión', style: TextStyle(color: Colors.white70)),
               onTap: _cerrarSesion,
             ),
+            const SizedBox(height: 20),
           ],
         ),
       ),
@@ -433,133 +437,102 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       width: 250,
       color: const Color(0xFF0F766E),
-      child: Column(
+      child: ListView( // 👈 Cambiamos Column por ListView para permitir scroll
+        padding: EdgeInsets.zero,
         children: [
-          const SizedBox(height: 40),
-          const Icon(Icons.qr_code_scanner, size: 60, color: Colors.white),
-          const SizedBox(height: 8),
-          const Text(
-            'AppCheck',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+          const SizedBox(height: 30),
+          // Encabezado Centrado
+          Center(
+            child: Column(
+              children: [
+                const Icon(Icons.qr_code_scanner, size: 60, color: Colors.white),
+                const SizedBox(height: 12),
+                const Text(
+                  'AppCheck',
+                  style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Admin Panel',
+                  style: TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 1.0),
+                ),
+              ],
             ),
           ),
-          const Text(
-            'Admin Panel',
-            style: TextStyle(color: Colors.white70, fontSize: 14),
-          ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 30),
+
+          // --- PRINCIPAL ---
           _menuItem(0, Icons.dashboard, 'Resumen'),
           _menuItem(1, Icons.devices, 'Kioskos'),
-          
-          ListTile(
-            leading: const Icon(Icons.business, color: Colors.white70),
-            title: const Text('Empresas', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const EmpresasScreen()),
-              );
-            },
-          ),
-          // 👇 CATÁLOGOS 👇
-          ListTile(
-            leading: const Icon(Icons.store, color: Colors.white70),
-            title: const Text('Sucursales', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CatalogoSucursalesScreen()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.schedule, color: Colors.white70),
-            title: const Text('Turnos', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CatalogoTurnosScreen()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.event_busy, color: Colors.white70),
-            title: const Text('Días Feriados', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const DiasFeriadosScreen()),
-              );
-            },
-          ),
-          // 👇 NUEVOS (Reordenados y SIN Navigator.pop) 👇
-          ListTile(
-            leading: const Icon(Icons.beach_access, color: Colors.white70),
-            title: const Text('Vacaciones e Incidencias', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const VacacionesIncidenciasScreen()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.category, color: Colors.white70),
-            title: const Text('Catálogos', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CatalogosScreen()),
-              );
-            },
-          ),
-          // 👆 FIN DE CATÁLOGOS 👆
 
-          _menuItem(2, Icons.people, 'Empleados'),
-	  ListTile(
-	    leading: const Icon(Icons.science, color: Colors.white70),
-	    title: const Text('Simulador de Checadas', style: TextStyle(color: Colors.white)),
-	    onTap: () {
-	      Navigator.push(
-	        context,
-	        MaterialPageRoute(builder: (context) => const SimuladorChecadasScreen()),
-	      );
-	    },
-	  ),
-          _menuItem(3, Icons.file_download, 'Reportes STPS'),
-          
-          ListTile(
-            leading: const Icon(Icons.assessment, color: Colors.white70),
-            title: const Text('Asistencia Diaria', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const AsistenciaDiariaScreen()),
-              );
-            },
+          // --- CONFIGURACIÓN Y CATÁLOGOS ---
+          ExpansionTile(
+            leading: const Icon(Icons.settings, color: Colors.white70),
+            title: const Text('Configuración', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+            iconColor: Colors.white,
+            collapsedIconColor: Colors.white70,
+            children: [
+              _buildSubMenu('Empresas', () => const EmpresasScreen()),
+              _buildSubMenu('Sucursales', () => const CatalogoSucursalesScreen()),
+              _buildSubMenu('Turnos', () => const CatalogoTurnosScreen()),
+              _buildSubMenu('Días Feriados', () => const DiasFeriadosScreen()),
+              _buildSubMenu('Vacaciones e Incidencias', () => const VacacionesIncidenciasScreen()),
+              _buildSubMenu('Usuarios', () => const UsuariosScreen()),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.timer, color: Colors.white70),
-            title: const Text('Horas Extra', style: TextStyle(color: Colors.white)),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const HorasExtraScreen())),
+
+          // --- CAPITAL HUMANO ---
+          ExpansionTile(
+            leading: const Icon(Icons.people, color: Colors.white70),
+            title: const Text('Capital Humano', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+            iconColor: Colors.white,
+            collapsedIconColor: Colors.white70,
+            children: [
+              _buildSubMenu('Empleados', null, onTap: () => setState(() => _seccionActual = 2)),
+              _buildSubMenu('Catálogos Generales', () => const CatalogosScreen()),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.warning, color: Colors.white70),
-            title: const Text('Retardos', style: TextStyle(color: Colors.white)),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const RetardosScreen())),
+
+          // --- OPERACIÓN ---
+          ExpansionTile(
+            leading: const Icon(Icons.build, color: Colors.white70),
+            title: const Text('Operación', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+            iconColor: Colors.white,
+            collapsedIconColor: Colors.white70,
+            children: [
+              if (_tieneSimulador)
+                _buildSubMenu('Simulador de Checadas', () => const SimuladorChecadasScreen()),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.person_off, color: Colors.white70),
-            title: const Text('Ausencias', style: TextStyle(color: Colors.white)),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AusenciasScreen())),
+
+          // --- REPORTES ---
+          ExpansionTile(
+            leading: const Icon(Icons.file_download, color: Colors.white70),
+            title: const Text('Reportes', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+            iconColor: Colors.white,
+            collapsedIconColor: Colors.white70,
+            children: [
+              _buildSubMenu('Reportes STPS', null, onTap: () => setState(() => _seccionActual = 3)),
+              _buildSubMenu('Asistencia Diaria', () => const AsistenciaDiariaScreen()),
+              _buildSubMenu('Horas Extra', () => const HorasExtraScreen()),
+              _buildSubMenu('Retardos', () => const RetardosScreen()),
+              _buildSubMenu('Ausencias', () => const AusenciasScreen()),
+            ],
           ),
-          
-          _menuItem(4, Icons.receipt_long, 'Mi Suscripción'),
-          _menuItem(5, Icons.fact_check, 'Facturas'),
-          const Spacer(),
+
+          // --- FINANZAS ---
+          ExpansionTile(
+            leading: const Icon(Icons.account_balance_wallet, color: Colors.white70),
+            title: const Text('Finanzas', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+            iconColor: Colors.white,
+            collapsedIconColor: Colors.white70,
+            children: [
+              _buildSubMenu('Suscripciones', () => const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
+              _buildSubMenu('Catálogo de Conceptos', () => const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
+              _buildSubMenu('Pagos Recibidos', () => const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
+            ],
+          ),
+
           const Divider(color: Colors.white24),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.white70),
@@ -568,6 +541,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 20),
         ],
+      ),
+    );
+  }
+
+  // 👇 HELPER: Para construir los submenús
+  Widget _buildSubMenu(String title, Widget Function()? screenBuilder, {VoidCallback? onTap}) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 20.0),
+      child: ListTile(
+        dense: true,
+        title: Text(title, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        onTap: () {
+          if (onTap != null) {
+            onTap();
+          } else if (screenBuilder != null) {
+            Navigator.push(context, MaterialPageRoute(builder: (context) => screenBuilder()));
+          }
+        },
       ),
     );
   }

@@ -469,34 +469,6 @@ class ApiService {
   }
 
   // =====================================================
-  // CREAR SUCURSALES
-  // =====================================================
-  static Future<void> crearSucursal({
-    required String nombre,
-    String? direccion,
-    double? latitud,
-    double? longitud,
-    int? radioMetros,
-    String? cuentaId, // 👈 NUEVO
-  }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api/Sucursal'),
-      headers: _headers(withAuth: true),
-      body: jsonEncode({
-        'nombre': nombre,
-        'direccion': direccion,
-        'latitud': latitud,
-        'longitud': longitud,
-        'radioMetros': radioMetros ?? 100,
-        if (cuentaId != null) 'cuentaId': cuentaId, // 👈 NUEVO
-      }),
-    );
-    if (response.statusCode != 200) {
-      throw Exception('Error al crear sucursal: ${response.body}');
-    }
-  }
-
-  // =====================================================
   // TURNOS
   // =====================================================
   static Future<List<dynamic>> listarTurnos() async {
@@ -552,35 +524,6 @@ class ApiService {
     );
     if (response.statusCode != 200) {
       throw Exception('Error al asignar turno: ${response.body}');
-    }
-  }
-
-  // =====================================================
-  // EDITAR Y ELIMINAR SUCURSALES
-  // =====================================================
-  static Future<void> editarSucursal({
-    required String id,
-    required String nombre,
-    String? direccion,
-    double? latitud,
-    double? longitud,
-    int? radioMetros,
-    String? cuentaId, // 👈 NUEVO
-  }) async {
-    final response = await http.put(
-      Uri.parse('$baseUrl/api/Sucursal/$id'),
-      headers: _headers(withAuth: true),
-      body: jsonEncode({
-        'nombre': nombre,
-        'direccion': direccion,
-        'latitud': latitud,
-        'longitud': longitud,
-        'radioMetros': radioMetros ?? 100,
-        if (cuentaId != null) 'cuentaId': cuentaId, // 👈 NUEVO
-      }),
-    );
-    if (response.statusCode != 200) {
-      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al editar sucursal');
     }
   }
 
@@ -1045,5 +988,169 @@ class ApiService {
     }
     final error = jsonDecode(utf8.decode(response.bodyBytes));
     throw Exception(error['mensaje'] ?? 'Error al generar checadas');
+  }
+
+  // =====================================================
+  // USUARIOS
+  // =====================================================
+  static Future<List<dynamic>> listarUsuarios() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/usuario'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar usuarios');
+  }
+
+  static Future<void> crearUsuario({
+    required String nombre,
+    required String email,
+    required String password,
+    required String rol,
+    String? sucursalId,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/usuario'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombre': nombre,
+        'email': email,
+        'password': password,
+        'rol': rol,
+        if (sucursalId != null) 'sucursalId': sucursalId,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al crear usuario');
+    }
+  }
+
+  static Future<void> cambiarEstadoUsuario(String id) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/usuario/$id/estado'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al cambiar estado');
+  }
+
+  // =====================================================
+  // SUCURSALES (ACTUALIZADO CON DATOS FISCALES)
+  // =====================================================
+  static Future<void> crearSucursal({
+    required String nombre,
+    String? direccion,
+    double? latitud,
+    double? longitud,
+    int? radioMetros,
+    String? cuentaId,
+    bool usaDatosFiscalesDeEmpresa = true,
+    String? rfc,
+    String? razonSocial,
+    String? regimenFiscal,
+    String? codigoPostalFiscal,
+    String? direccionFiscal,
+    String? correoFacturacion,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/sucursal'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombre': nombre,
+        'direccion': direccion,
+        'latitud': latitud,
+        'longitud': longitud,
+        'radioMetros': radioMetros ?? 100,
+        'cuentaId': cuentaId,
+        'usaDatosFiscalesDeEmpresa': usaDatosFiscalesDeEmpresa,
+        'rfc': rfc,
+        'razonSocial': razonSocial,
+        'regimenFiscal': regimenFiscal,
+        'codigoPostalFiscal': codigoPostalFiscal,
+        'direccionFiscal': direccionFiscal,
+        'correoFacturacion': correoFacturacion,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al crear sucursal');
+    }
+  }
+
+  static Future<void> editarSucursal({
+    required String id,
+    required String nombre,
+    String? direccion,
+    double? latitud,
+    double? longitud,
+    int? radioMetros,
+    String? cuentaId,
+    bool usaDatosFiscalesDeEmpresa = true,
+    String? rfc,
+    String? razonSocial,
+    String? regimenFiscal,
+    String? codigoPostalFiscal,
+    String? direccionFiscal,
+    String? correoFacturacion,
+  }) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/sucursal/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombre': nombre,
+        'direccion': direccion,
+        'latitud': latitud,
+        'longitud': longitud,
+        'radioMetros': radioMetros ?? 100,
+        'cuentaId': cuentaId,
+        'usaDatosFiscalesDeEmpresa': usaDatosFiscalesDeEmpresa,
+        'rfc': rfc,
+        'razonSocial': razonSocial,
+        'regimenFiscal': regimenFiscal,
+        'codigoPostalFiscal': codigoPostalFiscal,
+        'direccionFiscal': direccionFiscal,
+        'correoFacturacion': correoFacturacion,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al editar sucursal');
+    }
+  }
+
+  // =====================================================
+  // FINANZAS Y CONCEPTOS
+  // =====================================================
+  static Future<List<dynamic>> listarConceptos() async {
+    final response = await http.get(Uri.parse('$baseUrl/api/concepto'), headers: _headers(withAuth: true));
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar conceptos');
+  }
+
+  static Future<void> crearConcepto({required String nombre, String? descripcion, required double precio, bool esRecurrente = true}) async {
+    final response = await http.post(Uri.parse('$baseUrl/api/concepto'), headers: _headers(withAuth: true),
+      body: jsonEncode({'nombre': nombre, 'descripcion': descripcion, 'precioUnitario': precio, 'esRecurrente': esRecurrente}));
+    if (response.statusCode != 200) throw Exception('Error al crear concepto');
+  }
+
+  static Future<Map<String, dynamic>> obtenerSuscripcion(String cuentaId) async {
+    final response = await http.get(Uri.parse('$baseUrl/api/finanzas/suscripcion/$cuentaId'), headers: _headers(withAuth: true));
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('No se encontró suscripción activa');
+  }
+
+  static Future<List<dynamic>> listarPagos(String cuentaId) async {
+    final response = await http.get(Uri.parse('$baseUrl/api/finanzas/pagos/$cuentaId'), headers: _headers(withAuth: true));
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar pagos');
+  }
+
+  static Future<void> registrarPago({required String cuentaId, required double monto, required String metodo, String? referencia}) async {
+    final response = await http.post(Uri.parse('$baseUrl/api/finanzas/pago'), headers: _headers(withAuth: true),
+      body: jsonEncode({'cuentaId': cuentaId, 'monto': monto, 'metodoPago': metodo, 'referencia': referencia}));
+    if (response.statusCode != 200) throw Exception('Error al registrar pago');
+  }
+
+  static Future<Map<String, dynamic>> obtenerFeatures(String cuentaId) async {
+    final response = await http.get(Uri.parse('$baseUrl/api/finanzas/features/$cuentaId'), headers: _headers(withAuth: true));
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al obtener features');
   }
 }
