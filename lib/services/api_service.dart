@@ -668,49 +668,6 @@ class ApiService {
     throw Exception('Error al listar empresas');
   }
 
-  static Future<void> crearEmpresa({
-    required String nombreComercial,
-    String? rfc,
-    String? tipoCuenta,
-    String? vendedorId,
-  }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api/empresa'),
-      headers: _headers(withAuth: true),
-      body: jsonEncode({
-        'nombreComercial': nombreComercial,
-        'rfc': rfc,
-        'tipoCuenta': tipoCuenta ?? 'Empresa',
-        'vendedorId': vendedorId,
-      }),
-    );
-    if (response.statusCode != 200) {
-      throw Exception('Error al crear empresa: ${response.body}');
-    }
-  }
-
-  static Future<void> editarEmpresa({
-    required String id,
-    required String nombreComercial,
-    String? rfc,
-    String? tipoCuenta,
-    String? vendedorId,
-  }) async {
-    final response = await http.put(
-      Uri.parse('$baseUrl/api/empresa/$id'),
-      headers: _headers(withAuth: true),
-      body: jsonEncode({
-        'nombreComercial': nombreComercial,
-        'rfc': rfc,
-        'tipoCuenta': tipoCuenta ?? 'Empresa',
-        'vendedorId': vendedorId,
-      }),
-    );
-    if (response.statusCode != 200) {
-      throw Exception('Error al editar empresa: ${response.body}');
-    }
-  }
-
   // =====================================================
   // DÍAS FERIADOS
   // =====================================================
@@ -1152,5 +1109,91 @@ class ApiService {
     final response = await http.get(Uri.parse('$baseUrl/api/finanzas/features/$cuentaId'), headers: _headers(withAuth: true));
     if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
     throw Exception('Error al obtener features');
+  }
+
+  // =====================================================
+  // EMPRESAS (CON DATOS FISCALES)
+  // =====================================================
+  static Future<void> crearEmpresa({
+    required String nombreComercial,
+    String? rfc,
+    required String tipoCuenta,
+    String? vendedorId,
+    String? razonSocial,
+    String? regimenFiscal,
+    String? codigoPostalFiscal,
+    String? direccionFiscal,
+    String? correoFacturacion,
+    bool facturacionPorSucursal = false,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/empresa'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombreComercial': nombreComercial,
+        'rfc': rfc,
+        'tipoCuenta': tipoCuenta,
+        'vendedorId': vendedorId,
+        'razonSocial': razonSocial,
+        'regimenFiscal': regimenFiscal,
+        'codigoPostalFiscal': codigoPostalFiscal,
+        'direccionFiscal': direccionFiscal,
+        'correoFacturacion': correoFacturacion,
+        'facturacionPorSucursal': facturacionPorSucursal,
+      }),
+    );
+    if (response.statusCode != 200) throw Exception('Error al crear empresa');
+  }
+
+  static Future<void> editarEmpresa({
+    required String id,
+    required String nombreComercial,
+    String? rfc,
+    required String tipoCuenta,
+    String? vendedorId,
+    String? razonSocial,
+    String? regimenFiscal,
+    String? codigoPostalFiscal,
+    String? direccionFiscal,
+    String? correoFacturacion,
+    bool facturacionPorSucursal = false,
+  }) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/empresa/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombreComercial': nombreComercial,
+        'rfc': rfc,
+        'tipoCuenta': tipoCuenta,
+        'vendedorId': vendedorId,
+        'razonSocial': razonSocial,
+        'regimenFiscal': regimenFiscal,
+        'codigoPostalFiscal': codigoPostalFiscal,
+        'direccionFiscal': direccionFiscal,
+        'correoFacturacion': correoFacturacion,
+        'facturacionPorSucursal': facturacionPorSucursal,
+      }),
+    );
+    if (response.statusCode != 200) throw Exception('Error al editar empresa');
+  }
+
+  // =====================================================
+  // CORTE Y FACTURACIÓN
+  // =====================================================
+  static Future<Map<String, dynamic>> generarCorte(String periodo) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/facturacion/corte'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({'periodo': periodo}),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al generar corte');
+  }
+
+  static Future<List<dynamic>> listarCargos({String? periodo}) async {
+    final uri = Uri.parse('$baseUrl/api/facturacion/cargos${periodo != null ? '?periodo=$periodo' : ''}');
+    final response = await http.get(uri, headers: _headers(withAuth: true));
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al listar cargos');
   }
 }

@@ -11,9 +11,16 @@ class FinanzasScreen extends StatefulWidget {
 
 class _FinanzasScreenState extends State<FinanzasScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  Map<String, dynamic>? _suscripcion;
-  List<dynamic> _pagos = [];
+  
+  // Catálogo de Conceptos
   List<dynamic> _conceptos = [];
+  
+  // Suscripción
+  Map<String, dynamic>? _suscripcion;
+  
+  // Pagos / Cuenta Corriente
+  List<dynamic> _pagos = [];
+  
   bool _cargando = true;
 
   @override
@@ -26,14 +33,14 @@ class _FinanzasScreenState extends State<FinanzasScreen> with SingleTickerProvid
   Future<void> _cargarDatos() async {
     setState(() => _cargando = true);
     try {
+      final con = await ApiService.listarConceptos();
       final sub = await ApiService.obtenerSuscripcion(widget.cuentaId);
       final pag = await ApiService.listarPagos(widget.cuentaId);
-      final con = await ApiService.listarConceptos();
       if (mounted) {
         setState(() {
+          _conceptos = con;
           _suscripcion = sub;
           _pagos = pag;
-          _conceptos = con;
           _cargando = false;
         });
       }
@@ -54,7 +61,11 @@ class _FinanzasScreenState extends State<FinanzasScreen> with SingleTickerProvid
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
         bottom: TabBar(
           controller: _tabController,
-          tabs: const [Tab(text: 'Suscripción'), Tab(text: 'Pagos'), Tab(text: 'Conceptos')],
+          tabs: const [
+            Tab(text: 'Conceptos', icon: Icon(Icons.list_alt)),
+            Tab(text: 'Suscripción', icon: Icon(Icons.card_membership)),
+            Tab(text: 'Cuenta Corriente', icon: Icon(Icons.account_balance)),
+          ],
         ),
       ),
       body: _cargando
@@ -62,16 +73,54 @@ class _FinanzasScreenState extends State<FinanzasScreen> with SingleTickerProvid
           : TabBarView(
               controller: _tabController,
               children: [
+                _buildConceptosTab(),
                 _buildSuscripcionTab(),
                 _buildPagosTab(),
-                _buildConceptosTab(),
               ],
             ),
     );
   }
 
+  // =====================================================
+  // TAB 1: CATÁLOGO DE CONCEPTOS
+  // =====================================================
+  Widget _buildConceptosTab() {
+    return Scaffold(
+      body: _conceptos.isEmpty ? const Center(child: Text('No hay conceptos.')) : ListView.builder(
+        itemCount: _conceptos.length,
+        itemBuilder: (context, index) {
+          final c = _conceptos[index];
+          return ListTile(
+            leading: const Icon(Icons.list_alt, color: Colors.blue),
+            title: Text(c['nombre']),
+            subtitle: Text('\$${c['precioUnitario']} ${c['esRecurrente'] == true ? '(Mensual)' : ''}'),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        child: const Icon(Icons.add),
+        onPressed: _mostrarModalConcepto,
+      ),
+    );
+  }
+
+  // =====================================================
+  // TAB 2: SUSCRIPCIÓN
+  // =====================================================
   Widget _buildSuscripcionTab() {
-    if (_suscripcion == null) return const Center(child: Text('No hay suscripción activa.'));
+    if (_suscripcion == null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('No hay suscripción activa.'),
+            const SizedBox(height: 16),
+            ElevatedButton(onPressed: _mostrarModalArmarSuscripcion, child: const Text('Armar Suscripción')),
+          ],
+        ),
+      );
+    }
+    
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -94,6 +143,9 @@ class _FinanzasScreenState extends State<FinanzasScreen> with SingleTickerProvid
     );
   }
 
+  // =====================================================
+  // TAB 3: CUENTA CORRIENTE (PAGOS)
+  // =====================================================
   Widget _buildPagosTab() {
     return Scaffold(
       body: _pagos.isEmpty ? const Center(child: Text('No hay pagos registrados.')) : ListView.builder(
@@ -115,24 +167,54 @@ class _FinanzasScreenState extends State<FinanzasScreen> with SingleTickerProvid
     );
   }
 
-  Widget _buildConceptosTab() {
-    return Scaffold(
-      body: _conceptos.isEmpty ? const Center(child: Text('No hay conceptos.')) : ListView.builder(
-        itemCount: _conceptos.length,
-        itemBuilder: (context, index) {
-          final c = _conceptos[index];
-          return ListTile(
-            leading: const Icon(Icons.list_alt, color: Colors.blue),
-            title: Text(c['nombre']),
-            subtitle: Text('\$${c['precioUnitario']} ${c['esRecurrente'] == true ? '(Mensual)' : ''}'),
-          );
-        },
-      ),
-      floatingActionButton: FloatingActionButton(
-        child: const Icon(Icons.add),
-        onPressed: _mostrarModalConcepto,
+  // =====================================================
+  // MODALES
+  // =====================================================
+  void _mostrarModalConcepto() {
+    final nombreCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final precioCtrl = TextEditingController();
+    bool esRecurrente = true;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Nuevo Concepto'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nombreCtrl, decoration: const InputDecoration(labelText: 'Nombre', border: OutlineInputBorder())),
+              const SizedBox(height: 12),
+              TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Descripción', border: OutlineInputBorder())),
+              const SizedBox(height: 12),
+              TextField(controller: precioCtrl, decoration: const InputDecoration(labelText: 'Precio', border: OutlineInputBorder()), keyboardType: TextInputType.number),
+              SwitchListTile(title: const Text('Es recurrente (Mensual)'), value: esRecurrente, onChanged: (v) => setDialogState(() => esRecurrente = v)),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await ApiService.crearConcepto(nombre: nombreCtrl.text, descripcion: descCtrl.text, precio: double.parse(precioCtrl.text), esRecurrente: esRecurrente);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  _cargarDatos();
+                } catch (e) {
+                  if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: Colors.red));
+                }
+              },
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  void _mostrarModalArmarSuscripcion() {
+    // Aquí iría la lógica para seleccionar conceptos y crear la suscripción.
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Módulo de armado de suscripción en desarrollo')));
   }
 
   void _mostrarModalPago() {
@@ -170,48 +252,6 @@ class _FinanzasScreenState extends State<FinanzasScreen> with SingleTickerProvid
               onPressed: () async {
                 try {
                   await ApiService.registrarPago(cuentaId: widget.cuentaId, monto: double.parse(montoCtrl.text), metodo: metodo, referencia: refCtrl.text);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                  _cargarDatos();
-                } catch (e) {
-                  if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: Colors.red));
-                }
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _mostrarModalConcepto() {
-    final nombreCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final precioCtrl = TextEditingController();
-    bool esRecurrente = true;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Nuevo Concepto'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: nombreCtrl, decoration: const InputDecoration(labelText: 'Nombre', border: OutlineInputBorder())),
-              const SizedBox(height: 12),
-              TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Descripción', border: OutlineInputBorder())),
-              const SizedBox(height: 12),
-              TextField(controller: precioCtrl, decoration: const InputDecoration(labelText: 'Precio', border: OutlineInputBorder()), keyboardType: TextInputType.number),
-              SwitchListTile(title: const Text('Es recurrente (Mensual)'), value: esRecurrente, onChanged: (v) => setDialogState(() => esRecurrente = v)),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-            ElevatedButton(
-              onPressed: () async {
-                try {
-                  await ApiService.crearConcepto(nombre: nombreCtrl.text, descripcion: descCtrl.text, precio: double.parse(precioCtrl.text), esRecurrente: esRecurrente);
                   if (ctx.mounted) Navigator.pop(ctx);
                   _cargarDatos();
                 } catch (e) {

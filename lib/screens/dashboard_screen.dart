@@ -18,6 +18,10 @@ import 'ausencias_screen.dart';
 import 'simulador_checadas_screen.dart';
 import 'usuarios_screen.dart';
 import 'finanzas_screen.dart';
+import 'conceptos_screen.dart';
+import 'suscripciones_screen.dart';
+import 'cuenta_corriente_screen.dart';
+import 'corte_screen.dart';
 import '../widgets/empleado_modal.dart';
 import '../widgets/kiosko_modal.dart';
 import '../widgets/reportes_ui.dart';
@@ -404,18 +408,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 iconColor: Colors.white,
                 collapsedIconColor: Colors.white70,
                 children: [
-                  _buildSubMenu('Suscripciones', () {
-                    Navigator.pop(context);
-                    return const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03');
-                  }),
-                  _buildSubMenu('Catálogo de Conceptos', () {
-                    Navigator.pop(context);
-                    return const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03');
-                  }),
-                  _buildSubMenu('Pagos Recibidos', () {
-                    Navigator.pop(context);
-                    return const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03');
-                  }),
+                  _buildSubMenu('Catálogo de Conceptos', () => const ConceptosScreen()),
+                  _buildSubMenu('Suscripciones', () => const SuscripcionesScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
+                  _buildSubMenu('Cuenta Corriente', () => const CuentaCorrienteScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
+                  _buildSubMenu('Corte y Facturación', () => const CorteScreen()),
                 ],
               ),
             ),
@@ -526,11 +522,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             title: const Text('Finanzas', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
             iconColor: Colors.white,
             collapsedIconColor: Colors.white70,
-            children: [
-              _buildSubMenu('Suscripciones', () => const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
-              _buildSubMenu('Catálogo de Conceptos', () => const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
-              _buildSubMenu('Pagos Recibidos', () => const FinanzasScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
-            ],
+                children: [
+                  _buildSubMenu('Catálogo de Conceptos', () => const ConceptosScreen()),
+                  _buildSubMenu('Suscripciones', () => const SuscripcionesScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
+                  _buildSubMenu('Cuenta Corriente', () => const CuentaCorrienteScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
+                  _buildSubMenu('Corte y Facturación', () => const CorteScreen()),
+                ],
           ),
 
           const Divider(color: Colors.white24),

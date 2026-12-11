@@ -32,11 +32,7 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
       });
     } catch (e) {
       setState(() => _loading = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
     }
   }
 
@@ -51,6 +47,7 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
       appBar: AppBar(
         title: const Text('Empresas'),
         backgroundColor: const Color(0xFF0F766E),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop()),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -67,104 +64,42 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
                         onPressed: () => _mostrarModalEmpresa(),
                         icon: const Icon(Icons.add_business),
                         label: const Text('Nueva Empresa'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F766E),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                        ),
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white),
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
                   TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Buscar empresa por nombre...',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
+                    decoration: InputDecoration(labelText: 'Buscar empresa...', prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
                     onChanged: (value) => setState(() => _filtro = value),
                   ),
                   const SizedBox(height: 16),
                   Expanded(
                     child: empresasFiltradas.isEmpty
                         ? const Center(child: Text('No hay empresas registradas.'))
-                        : Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
-                            ),
-                            child: ListView.separated(
-                              itemCount: empresasFiltradas.length,
-                              separatorBuilder: (_, _) => const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final empresa = empresasFiltradas[index];
-                                return ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundColor: const Color(0xFF0F766E).withValues(alpha: 0.1),
-                                    child: const Icon(Icons.business, color: Color(0xFF0F766E)),
-                                  ),
+                        : ListView.builder(
+                            itemCount: empresasFiltradas.length,
+                            itemBuilder: (context, index) {
+                              final empresa = empresasFiltradas[index];
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  leading: const CircleAvatar(backgroundColor: Color(0xFFE0F2F1), child: Icon(Icons.business, color: Color(0xFF0F766E))),
                                   title: Text(empresa['nombreComercial'] ?? 'Sin nombre', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  subtitle: Text(
-                                    'RFC: ${empresa['rfc'] ?? 'N/A'} • Tipo: ${empresa['tipoCuenta'] ?? 'N/A'} • Sucursales: ${empresa['totalSucursales'] ?? 0}',
-                                    style: const TextStyle(fontSize: 12),
+                                  subtitle: Text('RFC: ${empresa['rfc'] ?? 'N/A'} • ${empresa['facturacionPorSucursal'] == true ? "Factura por Sucursal" : "Factura Centralizada"}'),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _mostrarModalEmpresa(empresa: empresa)),
+                                      IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () async {
+                                        final confirmar = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Eliminar'), content: Text('¿Eliminar "${empresa['nombreComercial']}"?'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')), ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Eliminar'))]));
+                                        if (confirmar == true) { await ApiService.eliminarEmpresa(empresa['cuentaId']); _cargarDatos(); }
+                                      }),
+                                    ],
                                   ),
-trailing: Row(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.green.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.green),
-      ),
-      child: Text(empresa['estado'] ?? 'Activa', style: const TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
-    ),
-    const SizedBox(width: 8),
-    IconButton(
-      icon: const Icon(Icons.edit, color: Colors.blue),
-      onPressed: () => _mostrarModalEmpresa(empresa: empresa),
-    ),
-    IconButton(
-      icon: const Icon(Icons.delete, color: Colors.red),
-      onPressed: () async {
-        final confirmar = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Eliminar empresa'),
-            content: Text('¿Eliminar "${empresa['nombreComercial']}"? Esta acción no se puede deshacer.'),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Eliminar', style: TextStyle(color: Colors.white)),
-              ),
-            ],
-          ),
-        );
-        if (confirmar == true) {
-          try {
-            await ApiService.eliminarEmpresa(empresa['cuentaId']);
-            _cargarDatos();
-          } catch (e) {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-              );
-            }
-          }
-        }
-      },
-    ),
-  ],
-),
-                                );
-                              },
-                            ),
+                                ),
+                              );
+                            },
                           ),
                   ),
                 ],
@@ -176,17 +111,16 @@ trailing: Row(
   void _mostrarModalEmpresa({dynamic empresa}) async {
     final nombreCtrl = TextEditingController(text: empresa?['nombreComercial'] ?? '');
     final rfcCtrl = TextEditingController(text: empresa?['rfc'] ?? '');
+    final razonSocialCtrl = TextEditingController(text: empresa?['razonSocial'] ?? '');
+    final regimenCtrl = TextEditingController(text: empresa?['regimenFiscal'] ?? '');
+    final cpCtrl = TextEditingController(text: empresa?['codigoPostalFiscal'] ?? '');
+    final dirFiscalCtrl = TextEditingController(text: empresa?['direccionFiscal'] ?? '');
+    final correoCtrl = TextEditingController(text: empresa?['correoFacturacion'] ?? '');
+    
     String tipoSeleccionado = empresa?['tipoCuenta'] ?? 'Empresa';
     String? vendedorSeleccionado = empresa?['vendedorId'];
+    bool facturacionPorSucursal = empresa?['facturacionPorSucursal'] ?? false;
     final esEdicion = empresa != null;
-
-    // Cargar vendedores
-    List<dynamic> vendedores = [];
-    try {
-      vendedores = await ApiService.listarVendedores();
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error cargando vendedores: $e'), backgroundColor: Colors.red));
-    }
 
     if (!mounted) return;
     showDialog(
@@ -195,37 +129,35 @@ trailing: Row(
         builder: (context, setStateDialog) {
           return AlertDialog(
             title: Text(esEdicion ? 'Editar Empresa' : 'Nueva Empresa'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(controller: nombreCtrl, decoration: const InputDecoration(labelText: 'Nombre comercial', border: OutlineInputBorder())),
-                  const SizedBox(height: 12),
-                  TextField(controller: rfcCtrl, decoration: const InputDecoration(labelText: 'RFC', border: OutlineInputBorder())),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: tipoSeleccionado,
-                    decoration: const InputDecoration(labelText: 'Tipo de cuenta', border: OutlineInputBorder()),
-                    items: const [
-                      DropdownMenuItem(value: 'Empresa', child: Text('Empresa')),
-                      DropdownMenuItem(value: 'Independiente', child: Text('Independiente')),
-                    ],
-                    onChanged: (value) { if (value != null) setStateDialog(() => tipoSeleccionado = value); },
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: vendedorSeleccionado,
-                    decoration: const InputDecoration(labelText: 'Vendedor (opcional)', border: OutlineInputBorder()),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('Sin vendedor')),
-                      ...vendedores.map((v) => DropdownMenuItem(
-                        value: v['usuarioId'] as String,
-                        child: Text(v['nombre'] ?? 'Sin nombre'),
-                      )),
-                    ],
-                    onChanged: (value) => setStateDialog(() => vendedorSeleccionado = value),
-                  ),
-                ],
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(controller: nombreCtrl, decoration: const InputDecoration(labelText: 'Nombre comercial', border: OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: rfcCtrl, decoration: const InputDecoration(labelText: 'RFC', border: OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: razonSocialCtrl, decoration: const InputDecoration(labelText: 'Razón Social', border: OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: regimenCtrl, decoration: const InputDecoration(labelText: 'Régimen Fiscal', border: OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: cpCtrl, decoration: const InputDecoration(labelText: 'C.P. Fiscal', border: OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: dirFiscalCtrl, decoration: const InputDecoration(labelText: 'Dirección Fiscal', border: OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                    TextField(controller: correoCtrl, decoration: const InputDecoration(labelText: 'Correo de Facturación', border: OutlineInputBorder())),
+                    const SizedBox(height: 16),
+                    const Divider(),
+                    SwitchListTile(
+                      title: const Text('Facturación por Sucursal'),
+                      subtitle: const Text('Si está activo, cada sucursal puede facturar de forma independiente.'),
+                      value: facturacionPorSucursal,
+                      onChanged: (v) => setStateDialog(() => facturacionPorSucursal = v),
+                    ),
+                  ],
+                ),
               ),
             ),
             actions: [
@@ -235,13 +167,18 @@ trailing: Row(
                   if (nombreCtrl.text.trim().isEmpty) return;
                   try {
                     if (esEdicion) {
-                      // 👇 Asegurarse de que el ID se envía correctamente
                       await ApiService.editarEmpresa(
-                        id: empresa['cuentaId'], // 👈 Usar el ID de la empresa
+                        id: empresa['cuentaId'],
                         nombreComercial: nombreCtrl.text.trim(),
                         rfc: rfcCtrl.text.trim().isEmpty ? null : rfcCtrl.text.trim(),
                         tipoCuenta: tipoSeleccionado,
                         vendedorId: vendedorSeleccionado,
+                        razonSocial: razonSocialCtrl.text.trim(),
+                        regimenFiscal: regimenCtrl.text.trim(),
+                        codigoPostalFiscal: cpCtrl.text.trim(),
+                        direccionFiscal: dirFiscalCtrl.text.trim(),
+                        correoFacturacion: correoCtrl.text.trim(),
+                        facturacionPorSucursal: facturacionPorSucursal,
                       );
                     } else {
                       await ApiService.crearEmpresa(
@@ -249,6 +186,12 @@ trailing: Row(
                         rfc: rfcCtrl.text.trim().isEmpty ? null : rfcCtrl.text.trim(),
                         tipoCuenta: tipoSeleccionado,
                         vendedorId: vendedorSeleccionado,
+                        razonSocial: razonSocialCtrl.text.trim(),
+                        regimenFiscal: regimenCtrl.text.trim(),
+                        codigoPostalFiscal: cpCtrl.text.trim(),
+                        direccionFiscal: dirFiscalCtrl.text.trim(),
+                        correoFacturacion: correoCtrl.text.trim(),
+                        facturacionPorSucursal: facturacionPorSucursal,
                       );
                     }
                     if (context.mounted) Navigator.pop(context);
