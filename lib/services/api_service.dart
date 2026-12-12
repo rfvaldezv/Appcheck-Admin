@@ -1082,9 +1082,22 @@ class ApiService {
   }
 
   static Future<void> crearConcepto({required String nombre, String? descripcion, required double precio, bool esRecurrente = true}) async {
-    final response = await http.post(Uri.parse('$baseUrl/api/concepto'), headers: _headers(withAuth: true),
-      body: jsonEncode({'nombre': nombre, 'descripcion': descripcion, 'precioUnitario': precio, 'esRecurrente': esRecurrente}));
-    if (response.statusCode != 200) throw Exception('Error al crear concepto');
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/concepto'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombre': nombre,
+        'descripcion': descripcion,
+        'precioUnitario': precio,
+        'esRecurrente': esRecurrente,
+        // No enviamos cuentaId para que el backend lo asigne (global o de la empresa según el rol)
+      }),
+    );
+    if (response.statusCode != 200) {
+      // 👇 Esto nos mostrará el error exacto del backend en el SnackBar
+      final error = jsonDecode(utf8.decode(response.bodyBytes));
+      throw Exception(error['mensaje'] ?? 'Error al crear concepto');
+    }
   }
 
   static Future<Map<String, dynamic>> obtenerSuscripcion(String cuentaId) async {
