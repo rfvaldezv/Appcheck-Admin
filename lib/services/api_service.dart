@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
@@ -31,9 +32,45 @@ class ApiService {
     if (response.statusCode == 200) {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       _token = data['token'];
+      
+      // 👇 GUARDAR CONTEXTO EN SHAREDPREFERENCES 👇
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', _token!);
+      
+      final usuario = data['usuario'] as Map<String, dynamic>?;
+      if (usuario != null) {
+        await prefs.setString('usuario_nombre', usuario['nombre'] ?? '');
+        await prefs.setString('usuario_rol', usuario['rol'] ?? '');
+        await prefs.setString('cuenta_id', usuario['cuentaId'] ?? '');
+        await prefs.setString('empresa', usuario['empresa'] ?? 'AppCheck');
+        await prefs.setString('sucursal', usuario['sucursal'] ?? 'Todas');
+        await prefs.setString('sucursal_id', usuario['sucursalId'] ?? '');
+      }
+      // 👆 FIN DE GUARDADO 👆
+
       return data;
     }
     throw Exception(jsonDecode(utf8.decode(response.bodyBytes))['mensaje'] ?? 'Error al iniciar sesión');
+  }
+
+  // 👇 NUEVO: Recuperar contexto guardado 👇
+  static Future<Map<String, String>> obtenerContexto() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'nombre': prefs.getString('usuario_nombre') ?? 'Usuario',
+      'rol': prefs.getString('usuario_rol') ?? 'Invitado',
+      'cuentaId': prefs.getString('cuenta_id') ?? '',
+      'empresa': prefs.getString('empresa') ?? 'AppCheck',
+      'sucursal': prefs.getString('sucursal') ?? 'Todas',
+      'sucursalId': prefs.getString('sucursal_id') ?? '',
+    };
+  }
+
+  // 👇 NUEVO: Cerrar sesión (limpiar prefs) 👇
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    _token = null;
   }
 
   // =====================================================
@@ -965,6 +1002,7 @@ class ApiService {
     required String password,
     required String rol,
     String? sucursalId,
+    String? cuentaId, // 👈 NUEVO
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/usuario'),
@@ -975,6 +1013,7 @@ class ApiService {
         'password': password,
         'rol': rol,
         if (sucursalId != null) 'sucursalId': sucursalId,
+        if (cuentaId != null) 'cuentaId': cuentaId, // 👈 NUEVO
       }),
     );
     if (response.statusCode != 200) {
@@ -1100,8 +1139,10 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> obtenerSuscripcion(String cuentaId) async {
-    final response = await http.get(Uri.parse('$baseUrl/api/finanzas/suscripcion/$cuentaId'), headers: _headers(withAuth: true));
+  static Future<Map<String, dynamic>> obtenerSuscripcion(String cuentaId, {String? sucursalId}) async {
+    final uri = Uri.parse('$baseUrl/api/finanzas/suscripcion/$cuentaId')
+        .replace(queryParameters: sucursalId != null ? {'sucursalId': sucursalId} : null);
+    final response = await http.get(uri, headers: _headers(withAuth: true));
     if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
     throw Exception('No se encontró suscripción activa');
   }
@@ -1112,9 +1153,24 @@ class ApiService {
     throw Exception('Error al listar pagos');
   }
 
-  static Future<void> registrarPago({required String cuentaId, required double monto, required String metodo, String? referencia}) async {
-    final response = await http.post(Uri.parse('$baseUrl/api/finanzas/pago'), headers: _headers(withAuth: true),
-      body: jsonEncode({'cuentaId': cuentaId, 'monto': monto, 'metodoPago': metodo, 'referencia': referencia}));
+  static Future<void> registrarPago({
+    required String cuentaId,
+    String? sucursalId,
+    required double monto,
+    required String metodo,
+    String? referencia,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/finanzas/pago'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'cuentaId': cuentaId,
+        if (sucursalId != null) 'sucursalId': sucursalId,
+        'monto': monto,
+        'metodoPago': metodo,
+        'referencia': referencia,
+      }),
+    );
     if (response.statusCode != 200) throw Exception('Error al registrar pago');
   }
 
@@ -1208,5 +1264,160 @@ class ApiService {
     final response = await http.get(uri, headers: _headers(withAuth: true));
     if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
     throw Exception('Error al listar cargos');
+  }
+
+  // =====================================================
+  // USUARIOS (EDITAR Y ELIMINAR)
+  // =====================================================
+  static Future<void> editarUsuario({
+    required String id,
+    required String nombre,
+    required String email,
+    String? password,
+    required String rol,
+    String? sucursalId,
+  }) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/usuario/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'nombre': nombre,
+        'email': email,
+        if (password != null && password.isNotEmpty) 'password': password,
+        'rol': rol,
+        if (sucursalId != null) 'sucursalId': sucursalId,
+      }),
+    );
+    if (response.statusCode != 200) throw Exception('Error al editar usuario');
+  }
+
+  static Future<void> eliminarUsuario(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/usuario/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar usuario');
+  }
+
+  // =====================================================
+  // CONCEPTOS (EDITAR Y ELIMINAR)
+  // =====================================================
+  static Future<void> editarConcepto({required String id, required String nombre, String? descripcion, required double precio, bool esRecurrente = true}) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/concepto/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({'nombre': nombre, 'descripcion': descripcion, 'precioUnitario': precio, 'esRecurrente': esRecurrente}),
+    );
+    if (response.statusCode != 200) throw Exception('Error al editar concepto');
+  }
+
+  static Future<void> eliminarConcepto(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/concepto/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar concepto');
+  }
+
+  // =====================================================
+  // PAGOS (EDITAR Y ELIMINAR)
+  // =====================================================
+  static Future<void> editarPago({required String id, required double monto, required String metodo, String? referencia}) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/finanzas/pago/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({'monto': monto, 'metodoPago': metodo, 'referencia': referencia}),
+    );
+    if (response.statusCode != 200) throw Exception('Error al editar pago');
+  }
+
+  static Future<void> eliminarPago(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/finanzas/pago/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar pago');
+  }
+
+  // =====================================================
+  // SUSCRIPCIONES (ARMAR)
+  // =====================================================
+  static Future<void> crearSuscripcion({
+    required String cuentaId,
+    required String sucursalId,
+    required String planId,
+    required int limiteEmpleados,
+    required bool tieneSimulador,
+    required List<Map<String, dynamic>> detalles,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/finanzas/suscripcion'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'cuentaId': cuentaId,
+        'sucursalId': sucursalId,
+        'planId': planId,
+        'limiteEmpleados': limiteEmpleados,
+        'tieneSimulador': tieneSimulador,
+        'detalles': detalles,
+      }),
+    );
+    if (response.statusCode != 200) throw Exception('Error al crear suscripción');
+  }
+
+  static Future<void> cambiarPassword({
+    required String passwordActual,
+    required String passwordNueva,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/usuario/cambiar-password'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'passwordActual': passwordActual,
+        'passwordNueva': passwordNueva,
+      }),
+    );
+    if (response.statusCode != 200) {
+      final error = jsonDecode(utf8.decode(response.bodyBytes));
+      throw Exception(error['mensaje'] ?? 'Error al cambiar contraseña');
+    }
+  }
+
+  // =====================================================
+  // SUSCRIPCIONES (EDITAR Y ELIMINAR)
+  // =====================================================
+  static Future<void> editarSuscripcion({
+    required String id,
+    required String cuentaId,
+    required String sucursalId,
+    required String planId,
+    required int limiteEmpleados,
+    required bool tieneSimulador,
+    required List<Map<String, dynamic>> detalles,
+  }) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/api/finanzas/suscripcion/$id'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'cuentaId': cuentaId,
+        'sucursalId': sucursalId,
+        'planId': planId,
+        'limiteEmpleados': limiteEmpleados,
+        'tieneSimulador': tieneSimulador,
+        'detalles': detalles,
+      }),
+    );
+    if (response.statusCode != 200) {
+      final error = jsonDecode(utf8.decode(response.bodyBytes));
+      throw Exception(error['mensaje'] ?? 'Error al editar suscripción');
+    }
+  }
+
+  static Future<void> eliminarSuscripcion(String id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/finanzas/suscripcion/$id'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode != 200) throw Exception('Error al eliminar suscripción');
   }
 }

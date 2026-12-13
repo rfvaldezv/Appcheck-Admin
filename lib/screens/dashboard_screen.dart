@@ -225,27 +225,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       key: _scaffoldKey,
-      appBar: !isDesktop
-          ? AppBar(
-              backgroundColor: const Color(0xFF0F766E),
-              foregroundColor: Colors.white,
-              leading: IconButton(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0F766E),
+        foregroundColor: Colors.white,
+        leading: !isDesktop
+            ? IconButton(
                 icon: const Icon(Icons.menu),
                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-              ),
-              title: Text(_getTituloSeccion()),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Chip(
-                    label: Text(widget.usuario['rol'] ?? 'Rol'),
-                    backgroundColor: Colors.white24,
-                    labelStyle: const TextStyle(color: Colors.white),
-                  ),
+              )
+            : null,
+        title: FutureBuilder<Map<String, String>>(
+          future: ApiService.obtenerContexto(),
+          builder: (ctx, snap) {
+            if (!snap.hasData) return Text(_getTituloSeccion());
+            final data = snap.data!;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_getTituloSeccion(), style: const TextStyle(fontSize: 18)),
+                Text(
+                  '${data['empresa']} | ${data['sucursal']} (${data['rol']})',
+                  style: const TextStyle(fontSize: 11, color: Colors.white70),
                 ),
               ],
-            )
-          : null,
+            );
+          },
+        ),
+        // 👇 BOTONES DE ACCIÓN 👇
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.password),
+            tooltip: 'Cambiar Contraseña',
+            onPressed: _mostrarModalCambiarPassword,
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Cerrar Sesión',
+            onPressed: _cerrarSesion,
+          ),
+        ],
+        // 👆 FIN DE BOTONES 👆
+      ),
       drawer: !isDesktop ? _buildDrawer() : null,
       body: Row(
         children: [
@@ -409,14 +429,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 collapsedIconColor: Colors.white70,
                 children: [
                   _buildSubMenu('Catálogo de Conceptos', () => const ConceptosScreen()),
-                  _buildSubMenu('Suscripciones', () => const SuscripcionesScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
-                  _buildSubMenu('Cuenta Corriente', () => const CuentaCorrienteScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
-                  _buildSubMenu('Corte y Facturación', () => const CorteScreen()),
+		  _buildSubMenu('Suscripciones', () => const SuscripcionesScreen()),
+		  _buildSubMenu('Cuenta Corriente', () => const CuentaCorrienteScreen()),
+		  _buildSubMenu('Corte y Facturación', () => const CorteScreen()),
                 ],
               ),
             ),
 
             const Divider(color: Colors.white24),
+
+            // 👇 BOTÓN DE CAMBIAR CONTRASEÑA (MÓVIL) 👇
+            ListTile(
+              leading: const Icon(Icons.password, color: Colors.white70),
+              title: const Text('Cambiar Contraseña', style: TextStyle(color: Colors.white70)),
+              onTap: () {
+                Navigator.pop(context); // Cerrar el Drawer
+                _mostrarModalCambiarPassword();
+              },
+            ),
+            // 👆 FIN 👆
+
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.white70),
               title: const Text('Cerrar Sesión', style: TextStyle(color: Colors.white70)),
@@ -524,13 +556,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
             collapsedIconColor: Colors.white70,
                 children: [
                   _buildSubMenu('Catálogo de Conceptos', () => const ConceptosScreen()),
-                  _buildSubMenu('Suscripciones', () => const SuscripcionesScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
-                  _buildSubMenu('Cuenta Corriente', () => const CuentaCorrienteScreen(cuentaId: 'D5A470D4-A034-4EFA-BFB5-9DFD4FF09A03')),
-                  _buildSubMenu('Corte y Facturación', () => const CorteScreen()),
+		  _buildSubMenu('Suscripciones', () => const SuscripcionesScreen()),
+		  _buildSubMenu('Cuenta Corriente', () => const CuentaCorrienteScreen()),
+		  _buildSubMenu('Corte y Facturación', () => const CorteScreen()),
                 ],
           ),
 
           const Divider(color: Colors.white24),
+
+          // 👇 BOTÓN DE CAMBIAR CONTRASEÑA 👇
+          ListTile(
+            leading: const Icon(Icons.password, color: Colors.white70),
+            title: const Text('Cambiar Contraseña', style: TextStyle(color: Colors.white70)),
+            onTap: _mostrarModalCambiarPassword,
+          ),
+          // 👆 FIN 👆
+
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.white70),
             title: const Text('Cerrar Sesión', style: TextStyle(color: Colors.white70)),
@@ -2070,6 +2111,108 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     )
                   : const Text('Crear Checada'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _mostrarModalCambiarPassword() {
+    final actualCtrl = TextEditingController();
+    final nuevaCtrl = TextEditingController();
+    final confirmarCtrl = TextEditingController();
+    bool cargando = false;
+    bool verActual = false;
+    bool verNueva = false;
+    bool verConfirmar = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Cambiar Contraseña'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: actualCtrl,
+                obscureText: !verActual,
+                decoration: InputDecoration(
+                  labelText: 'Contraseña Actual',
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(verActual ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => setDialogState(() => verActual = !verActual),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: nuevaCtrl,
+                obscureText: !verNueva,
+                decoration: InputDecoration(
+                  labelText: 'Nueva Contraseña',
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(verNueva ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => setDialogState(() => verNueva = !verNueva),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: confirmarCtrl,
+                obscureText: !verConfirmar,
+                decoration: InputDecoration(
+                  labelText: 'Confirmar Nueva Contraseña',
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(verConfirmar ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => setDialogState(() => verConfirmar = !verConfirmar),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+            ElevatedButton(
+              onPressed: cargando
+                  ? null
+                  : () async {
+                      if (actualCtrl.text.isEmpty || nuevaCtrl.text.isEmpty) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Llena todos los campos')));
+                        return;
+                      }
+                      if (nuevaCtrl.text != confirmarCtrl.text) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Las contraseñas nuevas no coinciden')));
+                        return;
+                      }
+                      setDialogState(() => cargando = true);
+                      try {
+                        await ApiService.cambiarPassword(
+                          passwordActual: actualCtrl.text,
+                          passwordNueva: nuevaCtrl.text,
+                        );
+                        if (ctx.mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Contraseña actualizada correctamente'), backgroundColor: Colors.green),
+                          );
+                        }
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setDialogState(() => cargando = false);
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(content: Text('$e'), backgroundColor: Colors.red),
+                          );
+                        }
+                      }
+                    },
+              child: cargando
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Guardar'),
             ),
           ],
         ),
