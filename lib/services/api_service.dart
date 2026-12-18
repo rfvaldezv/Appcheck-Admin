@@ -320,7 +320,7 @@ class ApiService {
   // =====================================================
   static Future<List<dynamic>> listarEmpresas() async {
     final response = await http.get(
-      Uri.parse('$baseUrl/api/admin/empresas'),
+      Uri.parse('$baseUrl/api/empresa'),
       headers: _headers(withAuth: true),
     );
     if (response.statusCode == 200) {
@@ -332,12 +332,16 @@ class ApiService {
 
   static Future<List<dynamic>> listarVendedores() async {
     final response = await http.get(
-      Uri.parse('$baseUrl/api/admin/vendedores'),
+      Uri.parse('$baseUrl/api/usuario'),
       headers: _headers(withAuth: true),
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
-      return (data is List) ? data : [];
+      if (data is List) {
+        // 👇 Filtrar solo los usuarios con rol Vendedor
+        return data.where((u) => u['rol'] == 'Vendedor').toList();
+      }
+      return [];
     }
     return [];
   }
@@ -377,18 +381,6 @@ class ApiService {
     );
     if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
     throw Exception('Error al asignar plan');
-  }
-
-  static Future<List<dynamic>> listarFacturas() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/api/facturacion/facturas'),
-      headers: _headers(withAuth: true),
-    );
-    if (response.statusCode == 200) {
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      return (data is List) ? data : [];
-    }
-    throw Exception('Error al listar facturas');
   }
 
   static Future<Map<String, dynamic>> generarFactura() async {

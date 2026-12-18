@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
 
 class EmpresasScreen extends StatefulWidget {
   const EmpresasScreen({super.key});
@@ -116,12 +118,10 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
     final cpCtrl = TextEditingController(text: empresa?['codigoPostalFiscal'] ?? '');
     final dirFiscalCtrl = TextEditingController(text: empresa?['direccionFiscal'] ?? '');
     final correoCtrl = TextEditingController(text: empresa?['correoFacturacion'] ?? '');
-    // 👇 NUEVOS CONTROLES 👇
     final registroPatronalCtrl = TextEditingController(text: empresa?['registroPatronal'] ?? '');
     final credencialAltoCtrl = TextEditingController(text: empresa?['credencialAltoCm']?.toString() ?? '');
     final credencialAnchoCtrl = TextEditingController(text: empresa?['credencialAnchoCm']?.toString() ?? '');
     String? logotipoBase64 = empresa?['logotipoBase64'];
-    // 👆 FIN DE NUEVOS CONTROLES 👆
     
     String tipoSeleccionado = empresa?['tipoCuenta'] ?? 'Empresa';
     String? vendedorSeleccionado = empresa?['vendedorId'];
@@ -192,11 +192,14 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
                         ),
                         ElevatedButton.icon(
                           onPressed: () async {
-                            // Aquí iría la lógica para subir imagen (puedes usar image_picker)
-                            // Por ahora, solo mostramos un mensaje
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Función de subir logotipo en desarrollo')),
-                            );
+                            final picker = ImagePicker();
+                            final image = await picker.pickImage(source: ImageSource.gallery, maxWidth: 500);
+                            if (image != null) {
+                              final bytes = await image.readAsBytes();
+                              setStateDialog(() {
+                                logotipoBase64 = base64Encode(bytes);
+                              });
+                            }
                           },
                           icon: const Icon(Icons.upload),
                           label: const Text('Subir Logo'),

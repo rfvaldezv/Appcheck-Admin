@@ -94,7 +94,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _cargarDatos();
-    _cargarFacturas();
+    //_cargarFacturas();
     _cargarEmpresasYVendedores();
     _cargarFeatures();
     _cargarContexto();
@@ -194,18 +194,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _cargarFacturas() async {
-    setState(() => _cargandoFacturas = true);
-    try {
-      final facturas = await ApiService.listarFacturas();
-      if (!mounted) return;
-      setState(() => _facturas = facturas);
-    } catch (e) {
-      // Silencioso
-    } finally {
-      if (mounted) setState(() => _cargandoFacturas = false);
-    }
-  }
+  //Future<void> _cargarFacturas() async {
+  //  setState(() => _cargandoFacturas = true);
+  //  try {
+  //    final facturas = await ApiService.listarFacturas();
+  //    if (!mounted) return;
+  //    setState(() => _facturas = facturas);
+  //  } catch (e) {
+  //    // Silencioso
+  //  } finally {
+  //    if (mounted) setState(() => _cargandoFacturas = false);
+  //  }
+  //}
 
   void _mostrarModalKiosko() {
     // Si tienes un modal de Kiosko, llámalo aquí.
@@ -388,14 +388,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 collapsedIconColor: Colors.white70,
                 children: [
                   if (_tieneSimulador)
-                    _buildSubMenu('Simulador de Checadas', () {
-                      Navigator.pop(context);
-                      return const SimuladorChecadasScreen();
-                    }),
-                  _buildSubMenu('Importar Checadas (Zteco)', () {
-                    Navigator.pop(context);
-                    return const ImportacionScreen();
-                  }),
+                    _buildSubMenu('Simulador de Checadas', () => const SimuladorChecadasScreen()),
+                  _buildSubMenu('Importar Checadas (Zteco)', () => const ImportacionScreen()),
                 ],
               ),
             ),
@@ -1315,7 +1309,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _marcarFacturaPagada(String facturaId) async {
     try {
       await ApiService.marcarFacturaPagada(facturaId);
-      await _cargarFacturas();
+      //await _cargarFacturas();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1630,7 +1624,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   pw.TableHelper.fromTextArray(
                     headers: ['Fecha', 'Empleado', 'Número', 'Tipo', 'Método'],
                     data: listaRegistros.map((r) => [
-                      r['timestampServidor'] != null ? r['timestampServidor'].toString().substring(0, 10) : '-',
+                      r['timestampServidor'] != null 
+                          ? () {
+                              final dt = DateTime.parse(r['timestampServidor'].toString()).toLocal();
+                              return '${dt.day}/${dt.month}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+                            }()
+                          : '-',
                       r['empleado'] ?? '-',
                       r['numeroEmpleado'] ?? '-',
                       r['tipoChecada'] ?? '-',
