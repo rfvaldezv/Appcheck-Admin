@@ -84,6 +84,15 @@ class _CuentaCorrienteScreenState extends State<CuentaCorrienteScreen> {
         backgroundColor: const Color(0xFF0F766E),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
         actions: [
+          // 👇 ICONO DE ESTADO (campana si debe, palomita si está OK) 👇
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Icon(
+              _pagos.isEmpty ? Icons.notifications_active : Icons.check_circle,
+              color: _pagos.isEmpty ? Colors.orange : Colors.green,
+              size: 28,
+            ),
+          ),
           if (_empresaSeleccionada != null && _sucursalSeleccionada != null)
             IconButton(icon: const Icon(Icons.add), onPressed: () => _mostrarModalPago(), tooltip: 'Registrar Pago'),
         ],

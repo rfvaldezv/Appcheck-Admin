@@ -40,6 +40,7 @@ class ApiService {
       final usuario = data['usuario'] as Map<String, dynamic>?;
       if (usuario != null) {
         await prefs.setString('usuario_nombre', usuario['nombre'] ?? '');
+        await prefs.setString('usuario_email', usuario['email'] ?? '');
         await prefs.setString('usuario_rol', usuario['rol'] ?? '');
         await prefs.setString('cuenta_id', usuario['cuentaId'] ?? '');
         await prefs.setString('empresa', usuario['empresa'] ?? 'AppCheck');
@@ -58,6 +59,7 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     return {
       'nombre': prefs.getString('usuario_nombre') ?? 'Usuario',
+      'email': prefs.getString('usuario_email') ?? '', // 👈 Asegurar que se guarde el email
       'rol': prefs.getString('usuario_rol') ?? 'Invitado',
       'cuentaId': prefs.getString('cuenta_id') ?? '',
       'empresa': prefs.getString('empresa') ?? 'AppCheck',
@@ -203,6 +205,7 @@ class ApiService {
     String? areaId,
     String? puestoId,
     String? sexoId,
+    String? curp,
     List<String> fotosBase64 = const [],
    }) async {
     final response = await http.post(
@@ -240,6 +243,7 @@ class ApiService {
     String? areaId,
     String? puestoId,
     String? sexoId,
+    String? curp,
   }) async {
     final response = await http.put(
       Uri.parse('$baseUrl/api/employee/$id'),
@@ -256,6 +260,7 @@ class ApiService {
         'areaId': areaId,
         'puestoId': puestoId,
         'sexoId': sexoId,
+	'curp': curp,
       }),
     );
     if (response.statusCode == 200) {
@@ -1194,6 +1199,10 @@ class ApiService {
     String? direccionFiscal,
     String? correoFacturacion,
     bool facturacionPorSucursal = false,
+    String? registroPatronal,
+    String? logotipoBase64,
+    double? credencialAltoCm,
+    double? credencialAnchoCm,
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/empresa'),
@@ -1209,6 +1218,10 @@ class ApiService {
         'direccionFiscal': direccionFiscal,
         'correoFacturacion': correoFacturacion,
         'facturacionPorSucursal': facturacionPorSucursal,
+        'registroPatronal': registroPatronal,
+        'logotipoBase64': logotipoBase64,
+        'credencialAltoCm': credencialAltoCm,
+        'credencialAnchoCm': credencialAnchoCm,
       }),
     );
     if (response.statusCode != 200) throw Exception('Error al crear empresa');
@@ -1226,6 +1239,10 @@ class ApiService {
     String? direccionFiscal,
     String? correoFacturacion,
     bool facturacionPorSucursal = false,
+    String? registroPatronal,
+    String? logotipoBase64,
+    double? credencialAltoCm,
+    double? credencialAnchoCm,
   }) async {
     final response = await http.put(
       Uri.parse('$baseUrl/api/empresa/$id'),
@@ -1241,6 +1258,10 @@ class ApiService {
         'direccionFiscal': direccionFiscal,
         'correoFacturacion': correoFacturacion,
         'facturacionPorSucursal': facturacionPorSucursal,
+        'registroPatronal': registroPatronal,
+        'logotipoBase64': logotipoBase64,
+        'credencialAltoCm': credencialAltoCm,
+        'credencialAnchoCm': credencialAnchoCm,
       }),
     );
     if (response.statusCode != 200) throw Exception('Error al editar empresa');
@@ -1419,5 +1440,52 @@ class ApiService {
       headers: _headers(withAuth: true),
     );
     if (response.statusCode != 200) throw Exception('Error al eliminar suscripción');
+  }
+
+  static Future<Map<String, dynamic>> obtenerDatosCredencial(String empleadoId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/credencial/$empleadoId'),
+      headers: _headers(withAuth: true),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception('Error al obtener datos de credencial');
+  }
+
+  // =====================================================
+  // IMPORTAR CHECADAS (ZTECO)
+  // =====================================================
+  static Future<Map<String, dynamic>> importarChecadas({
+    required String archivoBase64,
+    required String nombreArchivo,
+    required String columnaNumeroEmpleado,
+    required String columnaTimestamp,
+    String? columnaTipoChecada,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/importacion/checadas'),
+      headers: _headers(withAuth: true),
+      body: jsonEncode({
+        'archivoBase64': archivoBase64,
+        'nombreArchivo': nombreArchivo,
+        'columnaNumeroEmpleado': columnaNumeroEmpleado,
+        'columnaTimestamp': columnaTimestamp,
+        'columnaTipoChecada': columnaTipoChecada,
+      }),
+    );
+    if (response.statusCode == 200) return jsonDecode(utf8.decode(response.bodyBytes));
+    final error = jsonDecode(utf8.decode(response.bodyBytes));
+    throw Exception(error['mensaje'] ?? 'Error al importar checadas');
+  }
+
+  static Future<List<dynamic>> obtenerColumnasExcel(String archivoBase64) async {
+    final uri = Uri.parse('$baseUrl/api/importacion/columnas').replace(
+      queryParameters: {'archivoBase64': archivoBase64},
+    );
+    final response = await http.get(uri, headers: _headers(withAuth: true));
+    if (response.statusCode == 200) {
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      return data['columnas'] ?? [];
+    }
+    throw Exception('Error al obtener columnas del Excel');
   }
 }

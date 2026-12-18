@@ -22,6 +22,7 @@ import 'conceptos_screen.dart';
 import 'suscripciones_screen.dart';
 import 'cuenta_corriente_screen.dart';
 import 'corte_screen.dart';
+import 'importacion_screen.dart';
 import '../widgets/empleado_modal.dart';
 import '../widgets/kiosko_modal.dart';
 import '../widgets/reportes_ui.dart';
@@ -44,6 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _tieneSimulador = false;
   bool _cargando = true;
   String? _error;
+  String? _rolUsuario;
 
   List<dynamic> _kioskos = [];
   bool _cargandoKioskos = false;
@@ -95,6 +97,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _cargarFacturas();
     _cargarEmpresasYVendedores();
     _cargarFeatures();
+    _cargarContexto();
+  }
+
+  Future<void> _cargarContexto() async {
+    final ctx = await ApiService.obtenerContexto();
+    if (mounted) setState(() => _rolUsuario = ctx['rol']);
   }
 
   Future<void> _cargarFeatures() async {
@@ -242,10 +250,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_getTituloSeccion(), style: const TextStyle(fontSize: 18)),
+                // Título de la sección (Resumen General, etc.)
+                Text(_getTituloSeccion(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                // Contexto del usuario: Nombre (Email) | Empresa | Sucursal
                 Text(
-                  '${data['empresa']} | ${data['sucursal']} (${data['rol']})',
-                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                  '${data['nombre']} (${data['email']}) | ${data['empresa']} | ${data['sucursal']}',
+                  style: const TextStyle(fontSize: 13, color: Colors.white70),
                 ),
               ],
             );
@@ -382,6 +392,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Navigator.pop(context);
                       return const SimuladorChecadasScreen();
                     }),
+                  _buildSubMenu('Importar Checadas (Zteco)', () {
+                    Navigator.pop(context);
+                    return const ImportacionScreen();
+                  }),
                 ],
               ),
             ),
@@ -554,12 +568,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             title: const Text('Finanzas', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
             iconColor: Colors.white,
             collapsedIconColor: Colors.white70,
-                children: [
-                  _buildSubMenu('Catálogo de Conceptos', () => const ConceptosScreen()),
-		  _buildSubMenu('Suscripciones', () => const SuscripcionesScreen()),
-		  _buildSubMenu('Cuenta Corriente', () => const CuentaCorrienteScreen()),
-		  _buildSubMenu('Corte y Facturación', () => const CorteScreen()),
-                ],
+            children: [
+              // 👇 Solo SuperAdmin y Vendedor ven todo 👇
+              if (_rolUsuario == 'SuperAdmin' || _rolUsuario == 'Vendedor') ...[
+                _buildSubMenu('Catálogo de Conceptos', () => const ConceptosScreen()),
+                _buildSubMenu('Suscripciones', () => const SuscripcionesScreen()),
+                _buildSubMenu('Corte y Facturación', () => const CorteScreen()),
+              ],
+              // 👇 Todos ven Estado de Cuenta 👇
+              _buildSubMenu('Estado de Cuenta', () => const CuentaCorrienteScreen()),
+            ],
           ),
 
           const Divider(color: Colors.white24),
@@ -729,6 +747,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 	    onExportarCSV: _exportarCSV,
 	    onExportarExcel: _exportarExcel,
             onExportarPDF: _exportarPDF,
+	    onExportarJSON: _exportarJSON,
 	    onEditarChecada: _editarChecada,
 	    onEliminarChecada: _eliminarChecada,
 	    formatearFechaSimple: _formatearFechaSimple,
@@ -1394,14 +1413,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_reporteActual == null) return;
     final registros = _reporteActual!['registros'] as List;
 
+    // 👇 Obtener el logo de la empresa (Base64) del contexto 👇
+    String? logoBase64;
+    try {
+      final contexto = await ApiService.obtenerContexto();
+      final empresaId = contexto['cuentaId'];
+      if (empresaId != null && empresaId.isNotEmpty) {
+        final empresas = await ApiService.listarEmpresasAdmin();
+        final empresa = empresas.firstWhere((e) => e['cuentaId'] == empresaId, orElse: () => null);
+        logoBase64 = empresa?['logotipoBase64'];
+      }
+    } catch (_) {}
+
     final buffer = StringBuffer();
     buffer.writeln('<html><head><meta charset="UTF-8"></head><body>');
+    // 👇 Logo en el reporte 👇
+    if (logoBase64 != null) {
+      buffer.writeln('<img src="data:image/png;base64,$logoBase64" height="40" />');
+    }
+    buffer.writeln('<h2>Reporte STPS</h2>');
     buffer.writeln('<table border="1">');
     buffer.writeln('<tr>');
+    buffer.writeln('<th>Fecha y Hora</th>'); // 👈 Ahora incluye hora
     buffer.writeln('<th>Empleado</th>');
     buffer.writeln('<th>Número</th>');
     buffer.writeln('<th>Tipo</th>');
-    buffer.writeln('<th>Timestamp</th>');
     buffer.writeln('<th>Método</th>');
     buffer.writeln('<th>Latitud</th>');
     buffer.writeln('<th>Longitud</th>');
@@ -1412,17 +1448,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final empleado = (r['empleado'] as String? ?? '');
       final numero = (r['numeroEmpleado'] as String? ?? '');
       final tipo = (r['tipoChecada'] as String? ?? '');
-      final timestamp = (r['timestampServidor'] as String? ?? '');
+      // 👇 Formatear la fecha y hora bonita 👇
+      String fechaHora = '-';
+      if (r['timestampServidor'] != null) {
+        try {
+          final dt = DateTime.parse(r['timestampServidor'].toString()).toLocal();
+          fechaHora = '${dt.day}/${dt.month}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}';
+        } catch (_) {}
+      }
       final metodo = (r['metodoUsado'] as String? ?? '');
       final latitud = r['latitud']?.toString() ?? '';
       final longitud = r['longitud']?.toString() ?? '';
       final hash = (r['hashRegistro'] as String? ?? '');
 
       buffer.writeln('<tr>');
+      buffer.writeln('<td>$fechaHora</td>');
       buffer.writeln('<td>$empleado</td>');
       buffer.writeln('<td>$numero</td>');
       buffer.writeln('<td>$tipo</td>');
-      buffer.writeln('<td>$timestamp</td>');
       buffer.writeln('<td>$metodo</td>');
       buffer.writeln('<td>$latitud</td>');
       buffer.writeln('<td>$longitud</td>');
@@ -1452,6 +1495,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
           backgroundColor: Colors.green.shade700,
         ),
       );
+    }
+  }
+
+  Future<void> _exportarJSON() async {
+    if (_reporteActual == null) return;
+    final registros = _reporteActual!['registros'] as List? ?? [];
+    
+    final jsonData = jsonEncode({
+      'fechaInicio': _reporteActual!['fechaInicio'],
+      'fechaFin': _reporteActual!['fechaFin'],
+      'totalRegistros': registros.length,
+      'registros': registros.map((r) => {
+        'fechaHora': r['timestampServidor'],
+        'empleado': r['empleado'],
+        'numeroEmpleado': r['numeroEmpleado'],
+        'tipoChecada': r['tipoChecada'],
+        'metodoUsado': r['metodoUsado'],
+        'latitud': r['latitud'],
+        'longitud': r['longitud'],
+        'hashRegistro': r['hashRegistro'],
+        'empresa': r['empresa'],
+      }).toList(),
+    });
+
+    final bytes = Uint8List.fromList(utf8.encode(jsonData));
+    await FileSaver.instance.saveFile(
+      name: 'ReporteSTPS_${DateTime.now().toIso8601String().substring(0, 10)}',
+      bytes: bytes,
+      fileExtension: 'json',
+      mimeType: MimeType.json,
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('JSON descargado'), backgroundColor: Colors.green));
     }
   }
 

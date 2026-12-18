@@ -116,6 +116,12 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
     final cpCtrl = TextEditingController(text: empresa?['codigoPostalFiscal'] ?? '');
     final dirFiscalCtrl = TextEditingController(text: empresa?['direccionFiscal'] ?? '');
     final correoCtrl = TextEditingController(text: empresa?['correoFacturacion'] ?? '');
+    // 👇 NUEVOS CONTROLES 👇
+    final registroPatronalCtrl = TextEditingController(text: empresa?['registroPatronal'] ?? '');
+    final credencialAltoCtrl = TextEditingController(text: empresa?['credencialAltoCm']?.toString() ?? '');
+    final credencialAnchoCtrl = TextEditingController(text: empresa?['credencialAnchoCm']?.toString() ?? '');
+    String? logotipoBase64 = empresa?['logotipoBase64'];
+    // 👆 FIN DE NUEVOS CONTROLES 👆
     
     String tipoSeleccionado = empresa?['tipoCuenta'] ?? 'Empresa';
     String? vendedorSeleccionado = empresa?['vendedorId'];
@@ -148,6 +154,57 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
                     TextField(controller: dirFiscalCtrl, decoration: const InputDecoration(labelText: 'Dirección Fiscal', border: OutlineInputBorder())),
                     const SizedBox(height: 12),
                     TextField(controller: correoCtrl, decoration: const InputDecoration(labelText: 'Correo de Facturación', border: OutlineInputBorder())),
+                    
+                    // 👇 NUEVOS CAMPOS 👇
+                    const Divider(height: 30),
+                    const Text('Datos de Credencial y Reportes', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: registroPatronalCtrl,
+                      decoration: const InputDecoration(labelText: 'Registro Patronal (IMSS)', border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: credencialAltoCtrl,
+                            decoration: const InputDecoration(labelText: 'Alto Credencial (cm)', border: OutlineInputBorder()),
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: credencialAnchoCtrl,
+                            decoration: const InputDecoration(labelText: 'Ancho Credencial (cm)', border: OutlineInputBorder()),
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Logotipo
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(logotipoBase64 != null ? 'Logotipo cargado ✅' : 'Sin logotipo'),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            // Aquí iría la lógica para subir imagen (puedes usar image_picker)
+                            // Por ahora, solo mostramos un mensaje
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Función de subir logotipo en desarrollo')),
+                            );
+                          },
+                          icon: const Icon(Icons.upload),
+                          label: const Text('Subir Logo'),
+                        ),
+                      ],
+                    ),
+                    // 👆 FIN DE NUEVOS CAMPOS 👆
+                    
                     const SizedBox(height: 16),
                     const Divider(),
                     SwitchListTile(
@@ -179,6 +236,11 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
                         direccionFiscal: dirFiscalCtrl.text.trim(),
                         correoFacturacion: correoCtrl.text.trim(),
                         facturacionPorSucursal: facturacionPorSucursal,
+                        // 👇 NUEVOS CAMPOS 👇
+                        registroPatronal: registroPatronalCtrl.text.trim().isEmpty ? null : registroPatronalCtrl.text.trim(),
+                        logotipoBase64: logotipoBase64,
+                        credencialAltoCm: double.tryParse(credencialAltoCtrl.text),
+                        credencialAnchoCm: double.tryParse(credencialAnchoCtrl.text),
                       );
                     } else {
                       await ApiService.crearEmpresa(
@@ -192,6 +254,11 @@ class _EmpresasScreenState extends State<EmpresasScreen> {
                         direccionFiscal: dirFiscalCtrl.text.trim(),
                         correoFacturacion: correoCtrl.text.trim(),
                         facturacionPorSucursal: facturacionPorSucursal,
+                        // 👇 NUEVOS CAMPOS 👇
+                        registroPatronal: registroPatronalCtrl.text.trim().isEmpty ? null : registroPatronalCtrl.text.trim(),
+                        logotipoBase64: logotipoBase64,
+                        credencialAltoCm: double.tryParse(credencialAltoCtrl.text),
+                        credencialAnchoCm: double.tryParse(credencialAnchoCtrl.text),
                       );
                     }
                     if (context.mounted) Navigator.pop(context);

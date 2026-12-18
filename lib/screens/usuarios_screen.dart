@@ -66,7 +66,7 @@ class _UsuariosScreenState extends State<UsuariosScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          final mostrarDropdownSucursal = (rolSeleccionado == 'SucursalAdmin' || rolSeleccionado == 'RH');
+          final mostrarDropdownSucursal = (rolSeleccionado == 'SucursalAdmin');
 
           final sucursalesFiltradas = _sucursales.where((s) {
             if (empresaSeleccionada == null) return false;
@@ -127,7 +127,6 @@ class _UsuariosScreenState extends State<UsuariosScreen> {
                         
                         const DropdownMenuItem(value: 'TenantAdmin', child: Text('Administrador de Empresa')),
                         const DropdownMenuItem(value: 'SucursalAdmin', child: Text('Administrador de Sucursal')),
-                        const DropdownMenuItem(value: 'RH', child: Text('Recursos Humanos')),
                       ],
                       onChanged: (v) => setDialogState(() {
                         rolSeleccionado = v!;

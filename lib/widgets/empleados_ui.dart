@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/credencial_screen.dart';
 
 /// Construye la pantalla de gestión de empleados.
 Widget buildEmpleadosUI({
@@ -144,28 +145,39 @@ Widget buildEmpleadosUI({
                                 Text('Empresa: ${empleado['empresa'] ?? 'N/A'} • Vendedor: ${empleado['vendedor'] ?? 'Sin vendedor'}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
                               ],
                             ),
-trailing: Row(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    if (isDesktop) chipEstado(empleado['estado'] ?? 'Activo'),
-    const SizedBox(width: 8),
-    // 👇 LÁPIZ AZUL PARA EDITAR 👇
-    IconButton(
-      icon: const Icon(Icons.edit, color: Colors.blue),
-      onPressed: () {
-        print('DEBUG: LAPIZ PRESIONADO');
-        onEditarEmpleado(empleado);
-      },
-    ),
-    // 👆 FIN DEL LÁPIZ 👆
-    const SizedBox(width: 8),
-    // Bote de basura
-    IconButton(
-      icon: const Icon(Icons.delete_forever, color: Colors.red),
-      onPressed: () => onEliminarEmpleado(empleado['empleadoId']),
-    ),
-  ],
-),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isDesktop) chipEstado(empleado['estado'] ?? 'Activo'),
+                                const SizedBox(width: 8),
+                                // 👇 BOTÓN DE CREDENCIAL (QR) 👇
+                                IconButton(
+                                  icon: const Icon(Icons.badge, color: Colors.teal),
+                                  tooltip: 'Credencial',
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => CredencialScreen(empleadoId: empleado['empleadoId']),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                // 👆 FIN DEL BOTÓN DE CREDENCIAL 👆
+                                const SizedBox(width: 8),
+                                // Lápiz azul para editar
+                                IconButton(
+                                  icon: const Icon(Icons.edit, color: Colors.blue),
+                                  onPressed: () => onEditarEmpleado(empleado),
+                                ),
+                                const SizedBox(width: 8),
+                                // Bote de basura
+                                IconButton(
+                                  icon: const Icon(Icons.delete_forever, color: Colors.red),
+                                  onPressed: () => onEliminarEmpleado(empleado['empleadoId']),
+                                ),
+                              ],
+                            ),
                           );
                         },
                       ),

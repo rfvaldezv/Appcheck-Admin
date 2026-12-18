@@ -11,6 +11,7 @@ Future<void> mostrarModalAltaEmpleado(BuildContext context, {required VoidCallba
   final nombreController = TextEditingController();
   final numeroController = TextEditingController();
   final pinController = TextEditingController();
+  final curpController = TextEditingController();
   String metodoSeleccionado = 'QR';
   String? sucursalSeleccionada;
   String? turnoSeleccionado;
@@ -54,6 +55,8 @@ Future<void> mostrarModalAltaEmpleado(BuildContext context, {required VoidCallba
                     TextField(controller: numeroController, decoration: const InputDecoration(labelText: 'Número de empleado', border: OutlineInputBorder())),
                     const SizedBox(height: 16),
                     TextField(controller: pinController, decoration: const InputDecoration(labelText: 'PIN de respaldo (4 dígitos)', border: OutlineInputBorder())),
+                    const SizedBox(height: 16),
+                    TextField(controller: curpController, decoration: const InputDecoration(labelText: 'CURP (opcional)', border: OutlineInputBorder()),),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       initialValue: metodoSeleccionado,
@@ -184,6 +187,7 @@ Future<void> mostrarModalAltaEmpleado(BuildContext context, {required VoidCallba
 			    areaId: areaSeleccionada,
 			    puestoId: puestoSeleccionado,
 			    sexoId: sexoSeleccionado,
+			    curp: curpController.text.trim().isEmpty ? null : curpController.text.trim(),
                           );
                           if (!context.mounted) return;
                           Navigator.pop(context);
@@ -220,6 +224,7 @@ Future<void> mostrarModalEditarEmpleado(BuildContext context, Map<String, dynami
   bool guardando = false;
   final List<String?> fotos = [null, null, null];
   final List<String> etiquetas = ['Foto Frontal', 'Perfil Izquierdo', 'Perfil Derecho'];
+  final curpController = TextEditingController(text: empleado['curp'] ?? '');
 
   List<dynamic> sucursales = [];
   List<dynamic> turnos = [];
@@ -260,6 +265,8 @@ Future<void> mostrarModalEditarEmpleado(BuildContext context, Map<String, dynami
                     TextField(controller: numeroController, decoration: const InputDecoration(labelText: 'Número de empleado', border: OutlineInputBorder())),
                     const SizedBox(height: 16),
                     TextField(controller: pinController, decoration: const InputDecoration(labelText: 'Nuevo PIN (opcional)', border: OutlineInputBorder())),
+                    const SizedBox(height: 16),
+                    TextField(controller: curpController, decoration: const InputDecoration(labelText: 'CURP (opcional)', border: OutlineInputBorder()),),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       initialValue: metodoSeleccionado,
